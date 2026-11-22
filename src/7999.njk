@@ -1,0 +1,43 @@
+---
+layout: layouts/base.njk
+title: Project 7999 · Anas Malas
+description: Project 7999 is coming soon. Watch it on GitHub to get notified when it's out.
+permalink: /7999/
+shareImage: /assets/images/posts/7999/7999-share-1200.jpg
+shareImageAlt: Render of Project 7999, folded flex circuit boards stacked around USB-C ports, with a PROJECT 7999 anasmalas.com/7999 label
+---
+{# The URL is printed on the device itself: keep /7999/ working. #}
+{% set img = "/assets/images/posts/7999/7999-" %}
+{% set repo = "https://github.com/AnasMalas/project-7999" %}
+<article class="note-page project-7999">
+  <header class="note-hero shell reading-width">
+    <h1 class="note-title">Project 7999</h1>
+    <p class="note-dek">Coming soon.</p>
+  </header>
+
+  <div class="note-body reading-width">
+    <section class="update-card" id="follow">
+      <h2>Get notified</h2>
+      <p>Watch <a href="{{ repo }}" rel="noopener">Project 7999 on GitHub</a> (Watch &gt; Custom &gt; Releases) to get notified when it's out.</p>
+    </section>
+
+    <div class="gallery">
+      <div class="gallery-row">
+        <figure style="--ar: 0.8">
+          <img src="{{ img }}front-480.webp" srcset="{{ img }}front-480.webp 480w, {{ img }}front-960.webp 960w" sizes="(max-width: 600px) calc(100vw - 40px), 410px" width="960" height="1200" alt="Render of Project 7999: folded flex circuit boards stacked around two USB-C ports, parts on top, and a PROJECT 7999 anasmalas.com/7999 label on the side" loading="eager" fetchpriority="high" decoding="async">
+        </figure>
+        <figure style="--ar: 0.8">
+          <img src="{{ img }}ports-480.webp" srcset="{{ img }}ports-480.webp 480w, {{ img }}ports-960.webp 960w" sizes="(max-width: 600px) calc(100vw - 40px), 410px" width="960" height="1200" alt="Render of Project 7999 from the other side, its USB-C ports labeled P1, P2 and UPSTREAM P3" loading="lazy" decoding="async">
+        </figure>
+      </div>
+      <div class="gallery-row">
+        <figure style="--ar: 0.8">
+          <img src="{{ img }}layers-480.webp" srcset="{{ img }}layers-480.webp 480w, {{ img }}layers-960.webp 960w" sizes="(max-width: 600px) calc(100vw - 40px), 305px" width="960" height="1200" alt="The front render split diagonally, the right half showing each flex board in its own color" loading="lazy" decoding="async">
+        </figure>
+        <figure style="--ar: 1.333">
+          <img src="{{ img }}top-700.webp" srcset="{{ img }}top-700.webp 700w, {{ img }}top-1400.webp 1400w" sizes="(max-width: 600px) calc(100vw - 40px), 505px" width="1400" height="1050" alt="Close-up of the top of Project 7999, its top flex board folded back from the metal shield underneath" loading="lazy" decoding="async">
+        </figure>
+      </div>
+    </div>
+  </div>
+</article>
