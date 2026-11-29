@@ -58,6 +58,7 @@
   "pages": {},
   "order": {
     "articles": [
+      "7999",
       "component-keepouts",
       "usb-c-tests",
       "circuit-protection",

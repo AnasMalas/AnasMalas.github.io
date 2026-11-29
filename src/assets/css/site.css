@@ -66,7 +66,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   outline: 2px solid var(--accent);
   outline-offset: 4px;
 }
-img { display: block; max-width: 100%; }
+img, video { display: block; max-width: 100%; }
 h1, h2, h3, p, figure { margin-top: 0; }
 [hidden] { display: none !important; }
 .shell { width: min(var(--shell), calc(100% - 72px)); margin-inline: auto; }
@@ -210,13 +210,18 @@ h1, h2, h3, p, figure { margin-top: 0; }
 .article-rest .callout { margin: 24px 0; padding: 18px 20px; border-left: 2px solid var(--line-strong); background: rgb(255 255 255 / .05); }
 .article-rest .source-note { color: inherit; opacity: .8; font-size: 13px; }
 .inline-figure { width: 100%; margin: 28px 0; }
-.inline-figure img { width: 100%; height: auto; border: 1px solid var(--line); background: var(--soft); }
+.inline-figure :is(img, video) { width: 100%; height: auto; border: 1px solid var(--line); background: var(--soft); }
 .inline-figure figcaption { margin-top: 8px; color: var(--muted); font: 12px/1.5 "Segoe UI", Inter, system-ui, sans-serif; }
 .inline-figure--compact { width: 72%; }
 .inline-figure--left { margin-right: auto; }
 .inline-figure--center { margin-inline: auto; }
 .inline-figure--right { margin-left: auto; }
-.text-article .inline-figure img { border-color: var(--charcoal-line); }
+/* A photo's width as a share of the column (--w), set in Studio. The image keeps its ratio;
+   phones show it full width. */
+figure[style*="--w"], img[style*="--w"] { width: var(--w); }
+figure[style*="--w"] :is(img, video) { width: 100%; }
+figure[style*="--w"] :is(img, video), img[style*="--w"] { height: auto; }
+.text-article .inline-figure :is(img, video) { border-color: var(--charcoal-line); }
 .text-article .inline-figure figcaption { color: #bdb6ac; }
 .article-link { font-weight: 600; }
 .reading-anchor { height: 0; }
@@ -401,6 +406,7 @@ h1, h2, h3, p, figure { margin-top: 0; }
   .text-heading small span { padding: 0; }
   .text-heading h2 { font-size: 26px; }
   .inline-figure--compact { width: 100%; }
+  figure[style*="--w"], img[style*="--w"] { width: 100%; }
   .text-copy, .text-article .disclosure-control, .text-article .reading-anchor, .article-source { margin-left: 0; }
   .more-articles { grid-template-columns: 1fr; }
   .site-footer { align-items: flex-start; flex-direction: column; padding-block: 25px; gap: 17px; }
@@ -1024,7 +1030,7 @@ html[data-theme="dark"] { --bg: #181818; --paper: #202020; --ink: #eee; --muted:
 .note-body .bcv2-lead { margin-bottom: .6em; font-size: 24px; font-weight: 600; line-height: 1.35; }
 
 .bcv2-figure { margin: 1.6em 0 2em; }
-.bcv2-figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); background: var(--soft); }
+.bcv2-figure :is(img, video) { display: block; width: 100%; height: auto; border: 1px solid var(--line); background: var(--soft); }
 .bcv2-figure figcaption { margin-top: 8px; color: var(--muted); font-size: 14px; line-height: 1.5; }
 .bcv2-figure-tall { max-width: 420px; margin-inline: auto; }
 
@@ -1137,8 +1143,39 @@ html[data-theme="dark"] { --bg: #181818; --paper: #202020; --ink: #eee; --muted:
 .bcv2-gallery, .gallery { display: grid; gap: 12px; margin: .4em 0 1.4em; }
 .bcv2-gallery-row, .gallery-row { display: flex; gap: 12px; }
 .bcv2-gallery figure, .gallery figure { flex: var(--ar) 1 0; min-width: 0; margin: 0; }
-.bcv2-gallery img, .gallery img { display: block; width: 100%; height: auto; border: 1px solid var(--line); background: var(--soft); }
+.bcv2-gallery :is(img, video), .gallery :is(img, video) { display: block; width: 100%; height: auto; border: 1px solid var(--line); background: var(--soft); }
 .bcv2-gallery figcaption, .gallery figcaption { margin-top: 6px; color: var(--muted); font-size: 14px; line-height: 1.4; }
+/* One caption under a whole row of photos. */
+.bcv2-gallery .gallery-caption, .gallery .gallery-caption { margin: -6px 0 0; color: var(--muted); font-size: 14px; line-height: 1.4; }
 @media (max-width: 600px) {
   .bcv2-gallery-row, .gallery-row { flex-direction: column; }
 }
+/* Columns: blocks side by side, such as a photo beside text. --cols sets their widths
+   (set in Studio); phones stack them. */
+.columns { display: grid; grid-template-columns: var(--cols, 1fr 1fr); gap: 28px; align-items: start; margin: 0 0 1.35em; }
+.column { min-width: 0; }
+.column > :first-child { margin-top: 0; }
+.column > :last-child { margin-bottom: 0; }
+@media (max-width: 600px) {
+  .columns { grid-template-columns: 1fr; gap: 1.35em; }
+}
+/* Space between two blocks, set in Studio: the gap above a block is exactly --space-above,
+   and the block before it drops its bottom margin so the two don't add up. --space-flush
+   names a side whose box has no border or background (a page header, the page body): that
+   box also drops its padding and its inner margin there, so the gap is the one you see. */
+[style*="--space-above"] { margin-top: var(--space-above) !important; }
+:has(+ [style*="--space-above"]) { margin-bottom: 0 !important; }
+:is([style*="--space-flush: after"], [style*="--space-flush: both"]) { padding-top: 0 !important; }
+:is([style*="--space-flush: after"], [style*="--space-flush: both"]) > :first-child { margin-top: 0 !important; }
+:has(+ :is([style*="--space-flush: before"], [style*="--space-flush: both"])) { padding-bottom: 0 !important; }
+:has(+ :is([style*="--space-flush: before"], [style*="--space-flush: both"])) > :last-child { margin-bottom: 0 !important; }
+/* Table of contents: written by hand in the page, linking to the headings' ids. */
+.toc { margin: 0 0 1.8em; padding: 16px 22px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); font-size: 16px; line-height: 1.5; }
+.toc .toc-title { margin: 0 0 8px; color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.toc ol { margin: 0; padding: 0; list-style: none; }
+.toc li { margin: 0 0 6px; }
+.toc li:last-child { margin-bottom: 0; }
+.toc ol ol { margin: 6px 0 0; padding-left: 16px; border-left: 1px solid var(--line); }
+.toc a { color: var(--ink); text-decoration: none; }
+.toc a:hover { color: var(--accent); text-decoration: underline; }
+:is(h2, h3)[id] { scroll-margin-top: 20px; }

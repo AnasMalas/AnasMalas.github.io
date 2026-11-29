@@ -26,10 +26,24 @@ const decorate = (item, section, kind) => ({
   sectionUrl: section === 'articles' ? '/' : `/${section}/`
 });
 
+// Pages of their own, listed beside the imported posts. placeholder: a card with no Expand button.
+const specialArticles = [{
+  slug: '7999',
+  title: "Winning Comma AI's PCB Golf Contest, Defending the Crown, and giving it and its secrets away.",
+  paragraphs: ["Let's go in depth on how I won and my second, cooler, now open source submission."],
+  source: '',
+  section: 'articles',
+  kind: 'Article',
+  fullPageUrl: '/7999/',
+  sectionUrl: '/',
+  placeholder: true,
+  studio: null
+}];
+
 const articles = storedOrder([
   ...linkedin.articles.filter((item) => sectionFor(item, 'article') === 'article'),
   ...linkedin.projects.filter((item) => sectionFor(item, 'project') === 'article')
-].sort(newestFirst).map((item) => decorate(item, 'articles', 'Article')), 'articles');
+].sort(newestFirst).map((item) => decorate(item, 'articles', 'Article')).concat(specialArticles), 'articles');
 
 const linkedProjects = linkedin.projects
   .filter((item) => sectionFor(item, 'project') === 'project')
@@ -48,6 +62,17 @@ const specialProjects = [{
   sectionUrl: '/projects/',
   placeholder: true,
   studio: studioContent.pages?.bcv2 || null
+}, {
+  slug: '7999',
+  title: 'Project 7999',
+  paragraphs: ['My second PCB Golf competition submission, 2999 mm³ and only single layer.'],
+  source: '',
+  section: 'projects',
+  kind: 'Project',
+  fullPageUrl: '/7999/',
+  sectionUrl: '/projects/',
+  placeholder: true,
+  studio: null
 }];
 
 const projects = storedOrder([...linkedProjects, ...specialProjects].sort(newestFirst), 'projects');
@@ -60,6 +85,9 @@ const openSource = storedOrder(linkedin.projects
 module.exports = {
   articles,
   projects,
+  // Search lists a page once, under Articles, when it is in both lists.
+  searchProjects: projects.filter((project) => !articles.some((article) => article.fullPageUrl === project.fullPageUrl)),
   openSource,
-  all: [...articles, ...linkedProjects, ...openSource]
+  // Posts that get a page from post-page.njk; pages of their own are left out.
+  all: [...articles.filter((item) => !specialArticles.includes(item)), ...linkedProjects, ...openSource]
 };

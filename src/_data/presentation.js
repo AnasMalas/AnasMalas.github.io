@@ -10,6 +10,11 @@ const basePresentation = {
     alt: 'The Negotiator II business card powered from a power bank, with its source capability bar and displays lit',
     fit: 'contain'
   },
+  '7999': {
+    date: '2026-11-29',
+    image: '/assets/images/posts/7999/7999-share-1200.jpg',
+    alt: 'Render of Project 7999, folded flex circuit boards stacked around USB-C ports, with a PROJECT 7999 anasmalas.com/7999 label'
+  },
   'component-keepouts': {
     date: '2024-11-02',
     sourceUrl: 'https://www.linkedin.com/feed/update/urn:li:activity:7258385631699976192/',
