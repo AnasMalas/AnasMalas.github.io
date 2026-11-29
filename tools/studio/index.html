@@ -12,14 +12,20 @@
       <div class="document-name"><span data-kind>Site</span><strong data-title>Loading…</strong><select data-picker aria-label="Choose a page"></select></div>
       <div class="state" data-state><i></i><span>Starting Studio…</span></div>
       <div class="top-actions">
-        <button class="button button-quiet" type="button" data-edit>Edit</button>
-        <button class="button button-save" type="button" data-save disabled>Save changes</button>
-        <button class="button button-publish" type="button" data-open-publish disabled>Publish</button>
+        <button class="button button-quiet" type="button" data-inspect aria-pressed="false" title="Click anything in a preview to open the code behind it (I)">Inspect</button>
+        <button class="button button-quiet" type="button" data-open-code title="Show or hide the code panel">Code</button>
+        <button class="button button-quiet" type="button" data-focus aria-pressed="false" title="One large preview with every control in a compact ribbon (F). Esc leaves.">Focus</button>
+        <button class="button button-quiet" type="button" data-edit title="Write on the page">Edit</button>
+        <button class="button button-save" type="button" data-save disabled title="Save into the site's files and rebuild (Ctrl+S)">Save changes</button>
+        <button class="button button-quiet" type="button" data-revert disabled title="Throw away unsaved changes and go back to the last saved version">Revert</button>
+        <button class="button button-quiet" type="button" data-sync title="Make Studio match the live site. Saved edits that aren't published are put back.">Sync</button>
+        <button class="button button-publish" type="button" data-open-publish title="Publish saved edits to anasmalas.com">Publish</button>
       </div>
     </header>
 
     <div class="studio-shell">
       <aside class="library">
+        <div class="split-handle split-library" data-split="library" title="Drag to resize the page list. Double-click to reset."></div>
         <label class="library-search"><span aria-hidden="true">⌕</span><input type="search" placeholder="Find a page…" data-search></label>
         <nav data-library aria-label="Site pages"></nav>
         <footer>
@@ -41,6 +47,12 @@
             <button class="active" type="button" data-desktop-ratio="16:10">16:10</button>
             <button type="button" data-desktop-ratio="16:9">16:9</button>
           </fieldset>
+          <fieldset class="focus-size" data-focus-size hidden aria-label="Preview size">
+            <button type="button" data-size="16:10" title="A 1440 × 900 screen, at 100% or shrunk to fit">16:10</button>
+            <button type="button" data-size="16:9" title="A 1440 × 810 screen, at 100% or shrunk to fit">16:9</button>
+            <button type="button" data-size="full" title="The page at the size of its space, at 100%">Full</button>
+          </fieldset>
+          <button class="pin-button" type="button" data-pin hidden aria-pressed="true"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M16 9V4h1a1 1 0 0 0 0-2H7a1 1 0 0 0 0 2h1v5a3 3 0 0 1-3 3v2h5.97v7l1 1 1-1v-7H19v-2a3 3 0 0 1-3-3z"/></svg></button>
           <div class="composition-tools" data-composition hidden>
             <fieldset class="default-state" aria-label="Default shared-card state">
               <legend>Opens</legend>
@@ -50,20 +62,95 @@
             <div class="surface-matrix" data-surface-matrix></div>
           </div>
           <div class="formatbar" data-formatbar hidden>
-            <button type="button" data-command="bold" aria-label="Bold"><b>B</b></button>
-            <button type="button" data-command="italic" aria-label="Italic"><i>I</i></button>
-            <button type="button" data-block="h2">H2</button>
-            <button type="button" data-block="h3">H3</button>
-            <button type="button" data-command="insertUnorderedList">List</button>
-            <button type="button" data-link>Link</button>
-            <button type="button" data-inline-image>Image</button>
-            <button type="button" data-details>Details</button>
+            <button type="button" data-undo aria-label="Undo" title="Undo (Ctrl+Z)">↶</button>
+            <button type="button" data-redo aria-label="Redo" title="Redo (Ctrl+Y)">↷</button>
+            <button type="button" data-command="bold" aria-label="Bold" title="Bold (Ctrl+B)"><b>B</b></button>
+            <button type="button" data-command="italic" aria-label="Italic" title="Italic (Ctrl+I)"><i>I</i></button>
+            <button type="button" data-command="superscript" aria-label="Superscript" title="Superscript. Or type ^2^, x^2 then a space, or &lt;sup&gt;2&lt;/sup&gt;">x²</button>
+            <button type="button" data-command="subscript" aria-label="Subscript" title="Subscript. Or type ~2~ or &lt;sub&gt;2&lt;/sub&gt;">x₂</button>
+            <button type="button" data-block="p" title="Paragraph">P</button>
+            <button type="button" data-block="h1" title="Title (H1). A page has one, at the top.">H1</button>
+            <button type="button" data-block="h2" title="Heading (H2)">H2</button>
+            <button type="button" data-block="h3" title="Subheading (H3)">H3</button>
+            <button type="button" data-command="insertUnorderedList" title="Bulleted list">List</button>
+            <button type="button" data-command="insertOrderedList" title="Numbered list">1. List</button>
+            <button type="button" data-block="blockquote" title="Quote">Quote</button>
+            <button type="button" data-link title="Turn the selected text into a link">Link</button>
+            <button type="button" data-inline-image title="Add a photo here; it's resized to WebP">Photo</button>
+            <button type="button" data-key-chip title="BCv2 guide: a button name in key-cap style">Key</button>
+            <button type="button" data-command="removeFormat" title="Remove bold, italic and links styling from the selection">Clear</button>
+            <select data-add-block aria-label="Add a block after the selected one" title="Add a block after the selected one">
+              <option value="">Add…</option>
+              <option value="paragraph">Paragraph</option>
+              <option value="title">Title (H1)</option>
+              <option value="heading">Heading (H2)</option>
+              <option value="subheading">Subheading (H3)</option>
+              <option value="list">List</option>
+              <option value="photo">Photo</option>
+              <option value="photoRow">Photo row (choose 2 or more)</option>
+              <option value="photoText">Photo beside text</option>
+              <option value="columns">Two columns</option>
+              <option value="note">Note box</option>
+              <option value="section">Collapsible section (BCv2)</option>
+              <option value="divider">Divider</option>
+            </select>
+            <button type="button" data-details title="Article and project details: date, lead image, repository, related page">Details</button>
+            <button type="button" data-boxes aria-pressed="false" title="Show every box on the page: columns, photo rows, photos, sections">Boxes</button>
+            <button type="button" data-md-help title="Markdown you can type">MD</button>
           </div>
+          <div class="md-help" data-md-panel hidden>
+            <strong>Start a paragraph with</strong>
+            <dl>
+              <dt><code>#</code> <code>##</code> <code>###</code> <code>####</code></dt><dd>Title, heading, subheading, small heading</dd>
+              <dt><code>-</code> or <code>*</code></dt><dd>List</dd>
+              <dt><code>1.</code> <code>3.</code></dt><dd>Numbered list, starting at that number</dd>
+              <dt><code>&gt;</code></dt><dd>Quote</dd>
+              <dt><code>---</code> then Enter</dt><dd>Divider</dd>
+              <dt><code>```</code> then Enter</dt><dd>Code block</dd>
+            </dl>
+            <strong>In text</strong>
+            <dl>
+              <dt><code>**bold**</code> <code>__bold__</code></dt><dd>Bold</dd>
+              <dt><code>*italic*</code> <code>***both***</code></dt><dd>Italic, bold italic</dd>
+              <dt><code>`code`</code></dt><dd>Code</dd>
+              <dt><code>~~struck~~</code> <code>==marked==</code></dt><dd>Struck through, highlighted</dd>
+              <dt><code>^2^</code> <code>x^2</code> + space</dt><dd>Superscript</dd>
+              <dt><code>~2~</code></dt><dd>Subscript</dd>
+              <dt><code>&lt;sup&gt;2&lt;/sup&gt;</code></dt><dd>Also sub, kbd, mark, small, s, del, ins, u, and <code>&lt;br&gt;</code></dd>
+              <dt><code>[text](address)</code></dt><dd>Link; a web address then a space links too</dd>
+              <dt><code>![description](/assets/…)</code></dt><dd>Image</dd>
+            </dl>
+            <p>Pasted Markdown is converted, tables included.</p>
+          </div>
+          <div class="context-bar" data-context hidden></div>
         </div>
 
         <section class="canvas" data-canvas aria-live="polite"></section>
+        <div class="counter" data-counter></div>
       </main>
+
+      <aside class="code-panel" data-code-panel hidden aria-label="Source code">
+        <div class="split-handle split-code" data-split="code" title="Drag to resize the code panel. Double-click to reset."></div>
+        <header class="code-head">
+          <div class="code-file"><span>Source</span><strong data-code-path>No file open</strong></div>
+          <button class="code-close" type="button" data-code-close aria-label="Close the code panel">×</button>
+        </header>
+        <div class="code-tools">
+          <input type="search" placeholder="Find in the site's code… (Enter)" data-code-find>
+          <select data-code-insert aria-label="Insert an element at the cursor"><option value="">Insert…</option></select>
+          <button class="button button-quiet" type="button" data-code-photo title="Resize a photo to WebP and insert it at the cursor">Add photo</button>
+          <button class="button button-save" type="button" data-code-save disabled title="Save and rebuild (Ctrl+S)">Save</button>
+        </div>
+        <div class="code-results" data-code-results hidden></div>
+        <div class="code-hint" data-code-hint>Turn on Inspect and click anything in a preview, or search above.</div>
+        <div class="code-editor">
+          <pre class="code-gutter" data-code-gutter aria-hidden="true">1</pre>
+          <textarea data-code-text spellcheck="false" wrap="off" aria-label="Code"></textarea>
+        </div>
+      </aside>
     </div>
+
+    <input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/tiff,video/mp4,video/webm,video/quicktime" data-code-photo-file hidden>
 
     <input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" data-inline-file hidden>
     <input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" data-lead-file hidden>
@@ -88,15 +175,20 @@
 
     <dialog class="dialog" data-publish-dialog>
       <form method="dialog" class="dialog-card publish-card">
-        <header><div><span>GitHub Pages</span><strong>Publish the saved site?</strong></div><button value="cancel" aria-label="Close">×</button></header>
-        <p>The Studio will run a production build, commit the current site files, and push them to <code>main</code>. GitHub Pages will update a moment later.</p>
-        <div class="publish-log" data-publish-log hidden></div>
-        <footer><button class="button button-quiet" value="cancel">Cancel</button><button class="button button-publish" type="button" data-publish>Publish now</button></footer>
+        <header><div><span>anasmalas.com</span><strong>Publish</strong></div><button value="cancel" aria-label="Close">×</button></header>
+        <div class="publish-log" data-changes-log>Checking…</div>
+        <p>Publish commits your saved edits in <code>src/</code> and pushes them to <code>main</code>. The live site updates about a minute later, and Cloudflare can show the old pages for up to 10 minutes.<br><strong data-publish-note></strong></p>
+        <div class="publish-undo" data-undo-row hidden><span data-last-publish></span><button class="button button-quiet" type="button" data-undo-publish>Undo last publish</button></div>
+        <footer><button class="button button-quiet" value="cancel">Close</button><button class="button button-publish" type="button" data-publish-now disabled>Publish now</button></footer>
       </form>
     </dialog>
 
     <div class="toast" role="status" aria-live="polite" data-toast></div>
+    <div class="photo-pop" data-photo-pop hidden></div>
+    <input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/tiff,video/mp4,video/webm,video/quicktime" multiple data-page-photo-file hidden>
+    <input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/tiff,video/mp4,video/webm,video/quicktime" data-replace-photo-file hidden>
     <script src="/__studio/config.js"></script>
+    <script src="/__studio/wysiwyg.js"></script>
     <script src="/__studio/studio.js"></script>
   </body>
 </html>

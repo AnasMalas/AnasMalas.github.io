@@ -11,16 +11,17 @@ if errorlevel 1 (
   exit /b 1
 )
 
-where npm >nul 2>nul
+where corepack >nul 2>nul
 if errorlevel 1 (
-  echo npm was not found. Reinstall Node.js from https://nodejs.org/
+  echo corepack was not found. Reinstall Node.js from https://nodejs.org/
   pause
   exit /b 1
 )
 
-if not exist "node_modules\@11ty\eleventy\bin\eleventy.js" (
+rem node_modules is made by pnpm; npm can't read it.
+if not exist "node_modules\@11ty\eleventy\package.json" (
   echo Installing the site tools. This only happens once...
-  call npm install --no-package-lock
+  call corepack pnpm install --frozen-lockfile --config.confirm-modules-purge=false
   if errorlevel 1 goto :failed
 )
 
@@ -29,7 +30,7 @@ echo Starting the website at http://localhost:8080 ...
 echo Keep this window open while you write. Press Ctrl+C to stop.
 echo.
 start "" "http://localhost:8080"
-call npm run dev
+call corepack pnpm run dev
 goto :end
 
 :failed

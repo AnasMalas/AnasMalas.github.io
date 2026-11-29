@@ -10,9 +10,10 @@ if errorlevel 1 (
   exit /b 1
 )
 
-if not exist "node_modules\@11ty\eleventy\bin\eleventy.js" (
+rem node_modules is made by pnpm; npm can't read it. corepack comes with Node.
+if not exist "node_modules\@11ty\eleventy\package.json" (
   echo Installing the site tools. This only happens once...
-  call npm install --no-package-lock
+  call corepack pnpm install --frozen-lockfile --config.confirm-modules-purge=false
   if errorlevel 1 goto :failed
 )
 
