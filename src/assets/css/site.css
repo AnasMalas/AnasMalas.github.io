@@ -1179,3 +1179,18 @@ html[data-theme="dark"] { --bg: #181818; --paper: #202020; --ink: #eee; --muted:
 .toc a { color: var(--ink); text-decoration: none; }
 .toc a:hover { color: var(--accent); text-decoration: underline; }
 :is(h2, h3)[id] { scroll-margin-top: 20px; }
+
+/* Photo viewer (assets/js/photo-viewer.js): a page photo full screen, to zoom and pan. */
+img.zoomable { cursor: zoom-in; }
+img.zoomable:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+html.photo-viewer-open { overflow: hidden; }
+.photo-viewer { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgba(12, 12, 12, .94); overflow: hidden; touch-action: none; overscroll-behavior: contain; }
+.photo-viewer::backdrop { background: transparent; }
+.photo-viewer img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; cursor: zoom-in; }
+.photo-viewer.zoomed img { cursor: grab; }
+.photo-viewer.dragging img { cursor: grabbing; }
+.photo-viewer img.animate { transition: transform .2s ease; }
+.photo-viewer-close { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .55); color: #fff; font: 28px/44px system-ui, sans-serif; cursor: pointer; }
+.photo-viewer-close:hover { background: rgba(0, 0, 0, .8); }
+.photo-viewer-close:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .photo-viewer img.animate { transition: none; } }
