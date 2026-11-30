@@ -57,7 +57,8 @@ body {
   text-rendering: optimizeLegibility;
 }
 body::selection { background: var(--accent); color: #fff; }
-a { color: inherit; text-decoration-color: var(--line-strong); text-underline-offset: .22em; }
+/* Links keep the text's colour; an accent underline marks them. */
+a { color: inherit; text-decoration-color: var(--accent); text-decoration-thickness: 1.5px; text-underline-offset: .22em; }
 a:hover { color: var(--accent-hover); text-decoration-color: currentColor; }
 button, input, select { font: inherit; }
 button, summary, select { cursor: pointer; }
