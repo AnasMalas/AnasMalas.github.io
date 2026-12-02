@@ -10,7 +10,7 @@ eleventyExcludeFromCollections: true
   <link href="{{ site.url }}/"/>
   <id>{{ site.url }}/</id>
   <updated>{% if collections.notes[0] %}{{ collections.notes[0].date | isoDate }}{% else %}2024-01-01T00:00:00.000Z{% endif %}</updated>
-  <author><name>{{ site.name }}</name><email>{{ site.email }}</email></author>
+  <author><name>{{ site.name }}</name></author>
   {% for note in collections.notes %}
   <entry>
     <title>{{ note.data.title | xmlEscape }}</title>
