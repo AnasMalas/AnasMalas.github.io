@@ -30,7 +30,7 @@ const decorate = (item, section, kind) => ({
 const specialArticles = [{
   slug: '7999',
   title: "Winning Comma AI's PCB Golf Contest, Defending the Crown, and giving it and its secrets away.",
-  paragraphs: ["Let's go in depth on how I won and my second, cooler, now open source submission."],
+  paragraphs: ['Going in depth on how I miniaturized Project 9999 and Project 7999 to top the leaderboard. Project 7999 is now fully open source!'],
   source: '',
   section: 'articles',
   kind: 'Article',
