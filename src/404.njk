@@ -23,7 +23,7 @@ eleventyExcludeFromCollections: true
   })();
 </script>
 <div class="placeholder-page shell">
-  <p class="post-kind">404</p>
+  <p class="not-found-code">404</p>
   <h1>This page doesnt exist</h1>
   <div class="not-found-guess" data-not-found-guess hidden>
     <p>Maybe you were looking for:</p>
@@ -31,32 +31,3 @@ eleventyExcludeFromCollections: true
   </div>
   <a href="/">← Back home</a>
 </div>
-<script>
-  // The words in the address, matched against the search index: the best three show.
-  (() => {
-    const box = document.querySelector("[data-not-found-guess]");
-    const skip = new Set(["articles", "projects", "notes", "html", "index", "www", "the", "and"]);
-    const words = decodeURIComponent(location.pathname).toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length > 1 && !skip.has(word));
-    if (!box || !words.length) return;
-    fetch("/search-index.json").then((response) => response.json()).then((items) => {
-      const plain = (text) => String(text || "").toLowerCase();
-      const found = items.map((item) => ({
-        item,
-        score: words.reduce((sum, word) => sum + (plain(item.url).includes(word) ? 4 : 0) + (plain(item.title).includes(word) ? 3 : 0) + (plain(item.content).includes(word) ? 1 : 0), 0),
-      })).filter((each) => each.score > 1).sort((a, b) => b.score - a.score).slice(0, 3);
-      if (!found.length) return;
-      const list = box.querySelector("ul");
-      for (const { item } of found) {
-        const entry = document.createElement("li");
-        const link = document.createElement("a");
-        link.href = item.url;
-        link.textContent = item.title;
-        const kind = document.createElement("span");
-        kind.textContent = item.type;
-        entry.append(link, kind);
-        list.append(entry);
-      }
-      box.hidden = false;
-    }).catch(() => {});
-  })();
-</script>

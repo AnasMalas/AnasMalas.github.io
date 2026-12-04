@@ -3,11 +3,11 @@ permalink: /search-index.json
 eleventyExcludeFromCollections: true
 ---
 [
-{%- for item in collections.post %}{% set entry = posts.posts[item.data.post] %}{% if entry and not entry.draft %}
-{"title":{{ entry.title | json | safe }},"summary":{{ (entry.summary or '') | json | safe }},"content":{{ item.content | excerpt(10000) | json | safe }},"type":{{ (entry | kindOf(item.data.post, posts)) | json | safe }},"url":{{ entry.url | json | safe }},"date":{{ (entry.date or '') | json | safe }},"image":{{ (entry.image or (entry.tile.image if entry.tile else '') or '') | json | safe }}{% if entry.repo %},"repo":{{ entry.repo | json | safe }}{% endif %}},
+{%- for item in collections.post %}{% set entry = posts.posts[item.data.post] %}{% if entry and not entry.draft %}{% set photo = entry | homePhoto %}
+{"preview":{{ photo.src | json | safe }},"position":{{ photo.position | json | safe }},"title":{{ entry.title | json | safe }},"summary":{{ (entry.summary or '') | json | safe }},"content":{{ item.content | excerpt(10000) | json | safe }},"type":{{ (entry | kindOf(item.data.post, posts)) | json | safe }},"url":{{ entry.url | json | safe }},"date":{{ (entry.date or '') | json | safe }},"image":{{ (entry.image or (entry.tile.image if entry.tile else '') or '') | json | safe }}{% if entry.repo %},"repo":{{ entry.repo | json | safe }}{% endif %}},
 {%- endif %}{% endfor %}
-{%- for slug, entry in posts.posts %}{% if entry.page == 'own' and not entry.draft %}
-{"title":{{ entry.title | json | safe }},"summary":{{ (entry.summary or '') | json | safe }},"content":{{ (entry.summary or '') | json | safe }},"type":{{ (entry | kindOf(slug, posts)) | json | safe }},"url":{{ entry.url | json | safe }},"date":{{ (entry.date or '') | json | safe }},"image":{{ (entry.image or '') | json | safe }}},
+{%- for slug, entry in posts.posts %}{% if entry.page == 'own' and not entry.draft %}{% set photo = entry | homePhoto %}
+{"preview":{{ photo.src | json | safe }},"position":{{ photo.position | json | safe }},"title":{{ entry.title | json | safe }},"summary":{{ (entry.summary or '') | json | safe }},"content":{{ (entry.summary or '') | json | safe }},"type":{{ (entry | kindOf(slug, posts)) | json | safe }},"url":{{ entry.url | json | safe }},"date":{{ (entry.date or '') | json | safe }},"image":{{ (entry.image or '') | json | safe }}},
 {%- endif %}{% endfor %}
 {"title":"About Anas Malas","summary":"Welcome to my blog!","content":"I'm an electronics engineer who is obsessed with making things that work on the very first try. I spent four years on my very first project (back when I did not know anything about PCB design) just to understand not only how to design, but why should it be done this or that way. The internet is full of contradicting opinions, even large companies such as Texas Instruments and Analog Devices can disagree with each other in datasheets and application notes while both being right... or both wrong.","type":"About","url":"/about/","date":"","image":""}
 ]

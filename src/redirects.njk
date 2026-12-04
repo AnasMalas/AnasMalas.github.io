@@ -1,0 +1,25 @@
+---
+pagination:
+  data: redirects
+  size: 1
+  alias: from
+permalink: "{{ from }}index.html"
+eleventyExcludeFromCollections: true
+---
+{#- Addresses that moved or went away (src/_data/redirects.json, old address: new one). GitHub
+    Pages can't send a redirect, so each old address gets a page that goes straight on. -#}
+{%- set to = redirects[from] -%}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Moved · Anas Malas</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="{{ to if to.startsWith('http') else site.url + to }}">
+<meta http-equiv="refresh" content="0; url={{ to }}">
+<script>location.replace({{ to | json | safe }} + location.hash);</script>
+</head>
+<body>
+<p>This page moved to <a href="{{ to }}">{{ to }}</a>.</p>
+</body>
+</html>
