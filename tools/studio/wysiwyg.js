@@ -2430,7 +2430,8 @@
       // Made when the site builds, or Studio's own controls: never saved.
       clone.querySelectorAll('[data-generated], [data-studio-ui], [data-studio-cover]').forEach((element) => element.remove());
       clone.querySelectorAll('figure figure').forEach((inner) => { if (inner.isConnected) inner.parentElement.closest('figure').after(inner); });
-      clone.querySelectorAll('figure').forEach((figure) => { if (!figure.querySelector('img, picture, video, svg, iframe, .studio-chip')) figure.remove(); });
+      // A card (figure.post-card) is filled in at build, so it's empty here and stays.
+      clone.querySelectorAll('figure').forEach((figure) => { if (!figure.matches('[data-card]') && !figure.querySelector('img, picture, video, svg, iframe, .studio-chip')) figure.remove(); });
       // The clipboard's fragment marks, from text pasted before Studio removed them; comments
       // written in the template stay.
       removeComments(clone, (comment) => /^\s*(Start|End)Fragment\s*$/.test(comment.data));

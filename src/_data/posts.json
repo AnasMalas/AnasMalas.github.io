@@ -121,9 +121,9 @@
         "share": {
           "desktop": {
             "cropFill": "match",
-            "cropZoom": 1.2,
+            "cropZoom": 1,
             "cropX": 50,
-            "cropY": 0,
+            "cropY": 50,
             "cropColor": "#e7e8dc"
           }
         }
@@ -844,5 +844,17 @@
         "linkedin": "https://www.linkedin.com/feed/update/urn:li:activity:7411940505871089664/"
       }
     }
+  },
+  "home": {
+    "articles": [
+      "",
+      "",
+      ""
+    ],
+    "projects": [
+      "",
+      "",
+      "usb-c-edge"
+    ]
   }
 }
