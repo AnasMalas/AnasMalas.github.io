@@ -9,13 +9,24 @@
   <body>
     <header class="topbar">
       <div class="brand"><strong>Anas Malas</strong><span>Studio</span></div>
-      <div class="document-name"><span data-kind>Site</span><strong data-title>Loading…</strong><select data-picker aria-label="Choose a page"></select></div>
+      <div class="document-name page-menu" data-picker>
+        <button type="button" class="page-menu-button" data-menu-button aria-haspopup="true" aria-expanded="false" title="Choose a page"><span data-kind>Site</span><strong data-title>Loading…</strong><i aria-hidden="true">▾</i></button>
+        <div class="page-menu-panel" data-menu-panel hidden>
+          <input type="search" placeholder="Find a page…" data-menu-search aria-label="Find a page">
+          <nav data-menu-list aria-label="Pages"></nav>
+          <footer>
+            <span><button type="button" data-new-post="articles">+ New article</button><button type="button" data-new-post="projects">+ New project</button></span>
+            <span class="page-menu-meta"><span data-branch>Local repository</span><a href="https://anasmalas.com/" target="_blank" rel="noopener">Live site ↗</a></span>
+          </footer>
+        </div>
+      </div>
       <div class="state" data-state><i></i><span>Starting Studio…</span></div>
       <div class="top-actions">
         <button class="button button-quiet" type="button" data-inspect aria-pressed="false" title="Click anything in a preview to open the code behind it (I)">Inspect</button>
         <button class="button button-quiet" type="button" data-open-code title="Show or hide the code panel">Code</button>
         <button class="button button-quiet" type="button" data-focus aria-pressed="false" title="One large preview with every control in a compact ribbon (F). Esc leaves.">Focus</button>
         <button class="button button-quiet" type="button" data-edit title="Write on the page">Edit</button>
+        <button class="button button-quiet" type="button" data-cover hidden title="Key photo, where the title goes, the tile, the link preview and the details">Cover</button>
         <button class="button button-save" type="button" data-save disabled title="Save into the site's files and rebuild (Ctrl+S)">Save changes</button>
         <button class="button button-quiet" type="button" data-revert disabled title="Throw away unsaved changes and go back to the last saved version">Revert</button>
         <button class="button button-quiet" type="button" data-sync title="Make Studio match the live site. Saved edits that aren't published are put back.">Sync</button>
@@ -24,21 +35,12 @@
     </header>
 
     <div class="studio-shell">
-      <aside class="library">
-        <div class="split-handle split-library" data-split="library" title="Drag to resize the page list. Double-click to reset."></div>
-        <label class="library-search"><span aria-hidden="true">⌕</span><input type="search" placeholder="Find a page…" data-search></label>
-        <nav data-library aria-label="Site pages"></nav>
-        <footer>
-          <span data-branch>Local repository</span>
-          <a href="https://anasmalas.com/" target="_blank" rel="noopener">View live site ↗</a>
-        </footer>
-      </aside>
 
       <main class="workspace">
         <div class="viewbar">
           <div class="view-options" aria-label="Visible previews">
-            <label><input type="checkbox" value="desktop-light" checked><span>Desktop light</span></label>
-            <label><input type="checkbox" value="mobile-light" checked><span>Mobile light</span></label>
+            <label><input type="checkbox" value="desktop-light"><span>Desktop light</span></label>
+            <label><input type="checkbox" value="mobile-light"><span>Mobile light</span></label>
             <label><input type="checkbox" value="desktop-dark" checked><span>Desktop dark</span></label>
             <label><input type="checkbox" value="mobile-dark" checked><span>Mobile dark</span></label>
           </div>
@@ -53,14 +55,6 @@
             <button type="button" data-size="full" title="The page at the size of its space, at 100%">Full</button>
           </fieldset>
           <button class="pin-button" type="button" data-pin hidden aria-pressed="true"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M16 9V4h1a1 1 0 0 0 0-2H7a1 1 0 0 0 0 2h1v5a3 3 0 0 1-3 3v2h5.97v7l1 1 1-1v-7H19v-2a3 3 0 0 1-3-3z"/></svg></button>
-          <div class="composition-tools" data-composition hidden>
-            <fieldset class="default-state" aria-label="Default shared-card state">
-              <legend>Opens</legend>
-              <button type="button" data-default-open="false">Collapsed</button>
-              <button type="button" data-default-open="true">Expanded</button>
-            </fieldset>
-            <div class="surface-matrix" data-surface-matrix></div>
-          </div>
           <div class="formatbar" data-formatbar hidden>
             <button type="button" data-undo aria-label="Undo" title="Undo (Ctrl+Z)">↶</button>
             <button type="button" data-redo aria-label="Redo" title="Redo (Ctrl+Y)">↷</button>
@@ -91,10 +85,11 @@
               <option value="photoText">Photo beside text</option>
               <option value="columns">Two columns</option>
               <option value="note">Note box</option>
+              <option value="contents">Contents (updates itself)</option>
+              <optgroup label="Card linking to…" data-card-options></optgroup>
               <option value="section">Collapsible section (BCv2)</option>
               <option value="divider">Divider</option>
             </select>
-            <button type="button" data-details title="Article and project details: date, lead image, repository, related page">Details</button>
             <button type="button" data-boxes aria-pressed="false" title="Show every box on the page: columns, photo rows, photos, sections">Boxes</button>
             <button type="button" data-md-help title="Markdown you can type">MD</button>
           </div>
@@ -152,24 +147,21 @@
 
     <input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/tiff,video/mp4,video/webm,video/quicktime" data-code-photo-file hidden>
 
-    <input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" data-inline-file hidden>
-    <input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" data-lead-file hidden>
+    <input type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/tiff" data-cover-file hidden>
 
-    <dialog class="dialog" data-details-dialog>
-      <form method="dialog" class="dialog-card">
-        <header><div><span>Post settings</span><strong>Details</strong></div><button value="cancel" aria-label="Close">×</button></header>
-        <div class="fields">
-          <label><span>Date</span><input type="date" data-detail="date"></label>
-          <label><span>Lead image</span><div class="field-action"><input type="text" data-detail="image" placeholder="/assets/images/…"><button type="button" data-upload-lead>Choose</button></div></label>
-          <label><span>Image description</span><input type="text" data-detail="alt"></label>
-          <label><span>Image fit</span><select data-detail="fit"><option value="">Natural</option><option value="contain">Contain</option><option value="cover">Cover</option></select></label>
-          <label><span>GitHub repository</span><input type="url" data-detail="repo" placeholder="https://github.com/…"></label>
-          <label><span>Related page</span><input type="text" data-detail="relatedUrl" placeholder="/articles/…"></label>
-          <label><span>Related link label</span><input type="text" data-detail="relatedLabel"></label>
-        </div>
-        <footer><button class="button button-save" value="close">Done</button></footer>
-      </form>
-    </dialog>
+
+    <aside class="cover-panel" data-cover-panel hidden aria-label="Cover">
+      <header><div><span data-cover-kind>Cover</span><strong data-cover-name></strong></div><button type="button" class="cover-expand" data-cover-expand aria-pressed="false" title="Show every place the photo appears, live, with its settings on each">Expand</button><button type="button" data-cover-close aria-label="Close the Cover panel" title="Close (unsaved changes are kept until you save or cancel)">×</button></header>
+      <div class="cover-body" data-cover-body></div>
+      <div class="cover-places" data-cover-places hidden></div>
+      <footer><span data-cover-state></span><button class="button button-quiet" type="button" data-cover-undo disabled title="Undo (Ctrl+Z)">Undo</button><button class="button button-quiet" type="button" data-cover-redo disabled title="Redo (Ctrl+Shift+Z)">Redo</button><button class="button button-quiet" type="button" data-cover-cancel>Cancel</button><button class="button button-save" type="button" data-cover-save disabled>Save</button></footer>
+    </aside>
+
+    <aside class="cover-panel home-panel" data-home-panel hidden aria-label="Home page slots">
+      <header><div><span>Home page</span><strong>Slots</strong></div><button type="button" data-home-close aria-label="Close the Slots panel" title="Close">×</button></header>
+      <div class="cover-body" data-home-body></div>
+      <footer><span>Each choice saves at once.</span></footer>
+    </aside>
 
     <dialog class="crop-dialog" data-crop-dialog aria-label="Large crop editor"></dialog>
 
@@ -179,7 +171,16 @@
         <div class="publish-log" data-changes-log>Checking…</div>
         <p>Publish commits your saved edits in <code>src/</code> and pushes them to <code>main</code>. The live site updates about a minute later, and Cloudflare can show the old pages for up to 10 minutes.<br><strong data-publish-note></strong></p>
         <div class="publish-undo" data-undo-row hidden><span data-last-publish></span><button class="button button-quiet" type="button" data-undo-publish>Undo last publish</button></div>
-        <footer><button class="button button-quiet" value="cancel">Close</button><button class="button button-publish" type="button" data-publish-now disabled>Publish now</button></footer>
+        <footer><button class="button button-quiet" type="button" data-open-backups title="What Sync and Revert threw away, kept as backups">Backups…</button><span class="footer-gap"></span><button class="button button-quiet" value="cancel">Close</button><button class="button button-publish" type="button" data-publish-now disabled>Publish now</button></footer>
+      </form>
+    </dialog>
+
+    <dialog class="dialog backups-dialog" data-backups-dialog>
+      <form method="dialog" class="dialog-card">
+        <header><div><span>Studio</span><strong>Backups</strong></div><button value="cancel" aria-label="Close">×</button></header>
+        <p class="backups-note">Sync and Revert keep a backup of what they throw away. Studio keeps the newest 20. Restoring one puts its files back as they were, and keeps a backup of how they are now.</p>
+        <div class="backups-list" data-backups-list>Loading…</div>
+        <footer><button class="button button-quiet" value="cancel">Close</button></footer>
       </form>
     </dialog>
 

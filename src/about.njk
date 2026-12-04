@@ -3,6 +3,7 @@ layout: layouts/base.njk
 title: About — Anas Malas
 description: Welcome to my blog!
 permalink: /about/
+more: true
 ---
 
 <header class="page-intro shell">
@@ -10,16 +11,13 @@ permalink: /about/
 </header>
 
 <article class="about-original shell">
-  {% if studioContent.pages.about and studioContent.pages.about.bodyHtml %}
-  {{ studioContent.pages.about.bodyHtml | safe }}
-  {% else %}
-  <h2>Welcome to my blog!</h2>
-  <p>I'm an electronics engineer who is obsessed with making things that work on the very first try. I spent four years on my very first project (back when I did not know anything about PCB design) just to understand not only how to design, but why should it be done this or that way. The internet is full of contradicting opinions, even large companies such as Texas Instruments and Analog Devices can disagree with each other in datasheets and application notes while both being right... or both wrong.</p>
-  <p>My duty is to understand why something is done and where it may be applicable. I hope to share some of what I learn here.</p>
-  <p>On Aug 2022, I started posting PCB and electronics related content on LinkedIn. At the time, this had two reasons: Boost my chances of employment after graduating from university, and to share some of the knowledge I gained through self study and personal projects during university.</p>
-  <p>I quickly found out that LinkedIn's 3000 character limit forced me to write and re-write the content until I felt that it was concise and precise enough. They say that you dont understand something unless you can explain it to a 5 year old, and I felt that I dont fully grasp a subject whenever the character limit didnt suffice. Most of my posts took 5+ hours to write, most of which is to understand the topic better.</p>
-  <p>While I probably wont be able to post often, I would like to continue doing so. My posts will aim to fit fully within the 3000 character limit (excluding appendix), and I will not use AI tools to help me write the posts as that reduces my learning value (maybe I'll use them to help me organize my thoughts or find references, but all writing is my own).</p>
+  <h2>Hello!</h2>
+  <p>I'm an electronics engineer who is obsessed with consumer and industrial electronics. I like things that make people's life easier, and I strive in technical complexity that makes the end product easier and simpler for the user. That's one reason I love USB-C so much, despite their unclear and extremely confusing branding, I view USB-C as a net positive for the world.</p>
+  <p>To me, complexity is no excuse for things not working the first time. That's another thing I am obsessed with. If I intend a board to work first try (rather than be a testbed), I will leave no stone unturned, I will take no shortcut. Sometimes "fail faster" or "go fast break stuff" is the right mentality and I can and have done that too, but it is not as enjoyable to me. I am passionate about doing things right and understanding why things are the way they are.</p>
+  <p>There are pros and cons to this obsession. When I first entered university, I started a project which went on to take four years until I produced its PCB. I did not know much about PCB design and did not want to settle for "might work". I fully taught myself the discipline on my own, I learned how to pick a MOSFET from the massive list on Digikey (and all these things in the datasheet actually meant), I learned a lot of its circuit design on my own - all to produce a PCB that was intended to last 10 years at a minimum of constant uptime. That was my ambition.</p>
+  <p>The internet is full of contradicting opinions, even large companies such as Texas Instruments and Analog Devices can disagree with each other in datasheets and application notes while both being right... or both wrong. Extremely impressive and great people like Lee Ritchie and Rick Hartley disagree on return vias, for instance. Who should we follow? I want to understand what advice is applicable where and why, and I hope to share some of that here when I can.</p>
+  <p>While electronics is my specialty, I also have some knowledge in mechanical engineering which I put to use to complement my electronics skills. From enclosures to connector choices, there's a lot that can either be done... or be done right. In both fields, I like to dig into cost reduction and manufacturing optimization for each process.&nbsp;</p>
+  <p>I also hope to share projects here to show some of the work I'm most proud of (when I can), but also to inspire, or help others. On some projects, I will be writing about how I made them, others I will open source for your use.&nbsp;</p>
   <h3>Contact</h3>
-  <p>Message me on <a href="https://www.linkedin.com/in/anasmalas/" rel="me noopener">LinkedIn</a> or <a href="https://x.com/CapacitAnas" rel="me noopener">X</a>.</p>
-  {% endif %}
+  <p>I always love to chat! Please feel free to connect and message me on <a href="https://www.linkedin.com/in/anasmalas/" rel="me noopener">LinkedIn</a> or <a href="https://x.com/CapacitAnas" rel="me noopener">X</a> with questions, comments, suggestions, etc.</p>
 </article>

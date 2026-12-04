@@ -1,19 +1,19 @@
 ---
 layout: layouts/base.njk
-title: Projects — Anas Malas
-description: Hardware projects and engineering investigations by Anas Malas.
+title: Projects and open source — Anas Malas
+description: Hardware projects, open source work and engineering investigations by Anas Malas.
 permalink: /projects/
+more: true
+moreFrom: articles
 ---
 <header class="page-intro shell">
-  <h1>Projects</h1>
-  <p>Hardware, tools, and investigations.</p>
+  <h1>Projects and open source</h1>
 </header>
-<div class="reading-layout shell">
-  <section class="article-stream" aria-label="Projects" data-article-stream>
-    {% set postKind = 'Project' %}
-    {% for item in siteContent.projects %}
-      {% include "partials/post-card.njk" %}
-    {% endfor %}
-  </section>
-  {% include "partials/open-source-sidebar.njk" %}
-</div>
+<section class="tile-stream" aria-label="Projects and open source" data-tile-list="projects">
+  {%- set list = 'projects' %}
+  {%- for slug in posts.order.projects %}
+  {%- if not posts.posts[slug].draft or studioDrafts %}
+  {% include "partials/tile.njk" %}
+  {%- endif %}
+  {%- endfor %}
+</section>

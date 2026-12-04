@@ -2,16 +2,29 @@
 permalink: /feed.xml
 eleventyExcludeFromCollections: true
 ---
+{%- set published = posts | postsByDate -%}
 <?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
-  <title>{{ site.name }} notes</title>
+  <title>{{ site.name }}</title>
   <subtitle>{{ site.description }}</subtitle>
   <link href="{{ site.url }}/feed.xml" rel="self"/>
   <link href="{{ site.url }}/"/>
   <id>{{ site.url }}/</id>
-  <updated>{% if collections.notes[0] %}{{ collections.notes[0].date | isoDate }}{% else %}2024-01-01T00:00:00.000Z{% endif %}</updated>
+  <updated>{% if published[0] %}{{ published[0].date | isoDate }}{% elif collections.notes[0] %}{{ collections.notes[0].date | isoDate }}{% else %}2024-01-01T00:00:00.000Z{% endif %}</updated>
   <author><name>{{ site.name }}</name></author>
-  {% for note in collections.notes %}
+  {%- for entry in published %}
+  <entry>
+    <title>{{ entry.title | xmlEscape }}</title>
+    <link href="{{ site.url }}{{ entry.url }}"/>
+    <id>{{ site.url }}{{ entry.url }}</id>
+    <published>{{ entry.date | isoDate }}</published>
+    <updated>{{ entry.date | isoDate }}</updated>
+    {%- if entry.summary %}
+    <summary>{{ entry.summary | xmlEscape }}</summary>
+    {%- endif %}
+  </entry>
+  {%- endfor %}
+  {%- for note in collections.notes %}
   <entry>
     <title>{{ note.data.title | xmlEscape }}</title>
     <link href="{{ site.url }}{{ note.url }}"/>
@@ -20,5 +33,5 @@ eleventyExcludeFromCollections: true
     <updated>{{ note.date | isoDate }}</updated>
     <summary>{{ note.data.description | xmlEscape }}</summary>
   </entry>
-  {% endfor %}
+  {%- endfor %}
 </feed>

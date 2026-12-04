@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const os = require('node:os');
-const { spawn } = require('node:child_process');
+const { spawn, fork } = require('node:child_process');
 
 const root = path.resolve(__dirname, '..');
 const studioRoot = path.join(__dirname, 'studio');
@@ -12,7 +12,6 @@ const studioRoot = path.join(__dirname, 'studio');
 // as a test copy on another port, sets STUDIO_PREVIEW_DIR so the two don't share previews.
 const previewRoot = path.resolve(root, process.env.STUDIO_PREVIEW_DIR || '.studio-site');
 const { tokenize, buildTree } = require('./studio-annotate.js');
-const contentFile = path.join(root, 'src', '_data', 'studioContent.json');
 const host = '127.0.0.1';
 const port = Number(process.env.STUDIO_PORT || 4173);
 const token = crypto.randomBytes(24).toString('hex');
@@ -80,73 +79,117 @@ let previewNote = '';
 async function buildPreview() {
   previewHashes = new Map(sourceFiles().map((file) => [relativeSource(file), readSource(file).hash]));
   try {
-    await eleventy(['--config=tools/studio-eleventy.js', `--output=${previewRoot}`]);
+    await previewBuild('tools/studio-eleventy.js');
     previewNote = '';
   } catch (marked) {
-    await eleventy([`--output=${previewRoot}`]);
+    await previewBuild(null);
     previewNote = `On-page editing is off for this version: ${marked.message.split('\n').slice(0, 4).join(' ')}`;
   }
 }
 
-function clearDataCache() {
-  for (const name of ['studioContent.json', 'presentation.js', 'siteContent.js', 'linkedin.js']) {
-    const resolved = path.join(root, 'src', '_data', name);
-    try { delete require.cache[require.resolve(resolved)]; } catch (_) {}
-  }
+// The previews build in a worker that keeps Eleventy loaded (tools/studio-build-worker.js),
+// about a second a build. If it stops, the next build starts a new one.
+let buildWorker = null;
+const workerJobs = new Map();
+let workerJobId = 0;
+const plainLines = (text) => String(text).replace(/\u001b\[[0-9;]*m/g, '').split(/\r?\n/);
+function startBuildWorker() {
+  const child = fork(path.join(__dirname, 'studio-build-worker.js'), [], { cwd: root, stdio: ['ignore', 'ignore', 'pipe', 'ipc'], windowsHide: true });
+  let errors = '';
+  child.stderr.on('data', (chunk) => { errors = `${errors}${chunk}`.slice(-4000); });
+  child.on('message', ({ id, ok, error }) => {
+    const job = workerJobs.get(id);
+    if (!job) return;
+    workerJobs.delete(id);
+    if (ok) job.resolve(); else job.reject(new Error(`The site didn't build:\n${plainLines(error).slice(0, 24).join('\n')}`));
+  });
+  child.on('exit', () => {
+    if (buildWorker === child) buildWorker = null;
+    const last = plainLines(errors.trim()).slice(-3).join(' ').trim();
+    for (const job of workerJobs.values()) job.reject(new Error(`The preview builder stopped.${last ? ` ${last}` : ''}`));
+    workerJobs.clear();
+  });
+  return child;
+}
+function previewBuild(config) {
+  if (!buildWorker) buildWorker = startBuildWorker();
+  const id = ++workerJobId;
+  return new Promise((resolve, reject) => {
+    workerJobs.set(id, { resolve, reject });
+    buildWorker.send({ id, config, output: previewRoot });
+  });
 }
 
+// Articles and projects: what their covers, tiles and link previews show, and the order of
+// the Articles and Projects pages (src/_data/posts.json). Each article's page body is
+// src/posts/<slug>.njk; a post with `page: 'own'` (The Negotiator II) has a page of its own.
+const postsFile = path.join(root, 'src', '_data', 'posts.json');
+const LISTS = ['articles', 'projects'];
+function readPosts() {
+  return JSON.parse(fs.readFileSync(postsFile, 'utf8'));
+}
+function postsText(data) {
+  return `${JSON.stringify(data, null, 2)}\n`;
+}
+const postFile = (slug) => path.join(sourceRoot, 'posts', `${slug}.njk`);
+
 function loadSiteModel() {
-  clearDataCache();
-  const content = require(path.join(root, 'src', '_data', 'siteContent.js'));
-  const presentation = require(path.join(root, 'src', '_data', 'presentation.js'));
-  const seen = new Set();
-  const posts = [...content.articles, ...content.projects, ...content.openSource]
-    .filter((item) => {
-      if (seen.has(item.slug)) return false;
-      seen.add(item.slug);
-      return !item.placeholder;
-    })
-    .map((item) => ({
-      id: item.slug,
+  const data = readPosts();
+  const listsOf = (slug) => LISTS.filter((list) => (data.order?.[list] || []).includes(slug));
+  const posts = Object.entries(data.posts || {}).map(([slug, entry]) => {
+    const lists = listsOf(slug);
+    const own = entry.page === 'own';
+    const ownFile = own ? pageSource(entry.url) : null;
+    // A subtile item has no page: Studio shows it on the Projects page, at its parent's tile.
+    const link = entry.page === 'link';
+    return {
+      id: slug,
       type: 'post',
-      group: item.section,
-      kind: item.kind,
-      title: item.studio?.title || presentation[item.slug]?.displayTitle || item.title || item.paragraphs?.[0]?.split('\n')[0] || item.slug,
-      url: item.fullPageUrl,
-      sectionUrl: item.sectionUrl,
-      presentation: presentation[item.slug] || {}
-    }));
+      title: entry.title || slug,
+      url: link ? `/projects/${entry.parent ? `#${entry.parent}` : ''}` : entry.url,
+      href: entry.url,
+      link,
+      parent: entry.parent || '',
+      // As the site labels it (kindOf in .eleventy.js).
+      kind: lists[0] === 'articles' ? 'Article' : ['Project', 'Open source'].includes(entry.kind) ? entry.kind : entry.repo ? 'Open source' : 'Project',
+      lists,
+      draft: Boolean(entry.draft),
+      own,
+      source: own ? (ownFile ? relativeSource(ownFile) : '') : link ? '' : `src/posts/${slug}.njk`,
+      entry
+    };
+  });
   return {
     posts,
-    // Pages with a `source` are templates: Studio edits their code, never a saved copy of their HTML.
+    order: data.order || {},
+    home: data.home || {},
+    // Pages with a `source` are templates: Studio edits them on the page and in the code panel.
     pages: [
-      { id: 'about', type: 'page', group: 'pages', kind: 'Page', title: 'About', url: '/about/' },
-      { id: '7999', type: 'page', group: 'projects', kind: 'Project', title: 'Project 7999', url: '/7999/', source: 'src/7999.njk' },
-      { id: 'bcv2', type: 'page', group: 'bcv2', kind: 'BCv2', title: 'The Negotiator II guide', url: '/bcv2/', source: 'src/bcv2/index.njk' },
-      { id: 'bcv2-update', type: 'page', group: 'bcv2', kind: 'BCv2', title: 'Update page', url: '/bcv2/update/', source: 'src/bcv2/update.njk' },
-      { id: 'bcv2-changelog', type: 'page', group: 'bcv2', kind: 'BCv2', title: 'Changelog', url: '/bcv2/changelog/', source: 'src/bcv2/changelog.njk' }
+      { id: 'home', type: 'page', title: 'Home page', url: '/', source: 'src/index.njk' },
+      { id: 'articles', type: 'list', list: 'articles', title: 'Articles page', url: '/articles/', source: 'src/articles.njk' },
+      { id: 'projects', type: 'list', list: 'projects', title: 'Projects page', url: '/projects/', source: 'src/projects.njk' },
+      { id: 'about', type: 'page', title: 'About', url: '/about/', source: 'src/about.njk' },
+      { id: 'bcv2-update', type: 'page', group: 'bcv2', title: 'Update page', url: '/bcv2/update/', source: 'src/bcv2/update.njk' },
+      { id: 'bcv2-changelog', type: 'page', group: 'bcv2', title: 'Changelog', url: '/bcv2/changelog/', source: 'src/bcv2/changelog.njk' }
     ]
   };
 }
 
-function readStudioContent() {
-  return JSON.parse(fs.readFileSync(contentFile, 'utf8'));
-}
-
-function writeStudioContent(content) {
-  const temporary = `${contentFile}.tmp`;
-  fs.writeFileSync(temporary, `${JSON.stringify(content, null, 2)}\n`, 'utf8');
-  fs.renameSync(temporary, contentFile);
-}
-
+// A place's settings (posts.json `variants`; the rules are cropOf in .eleventy.js): where the
+// title goes, the frame's shape, the photo's zoom and position in the frame, and the color
+// beyond it. The top of a page on desktop also has its layout and, in portrait, the photo's
+// share of the width. `share` is the link preview's crop (renderLinkPreview).
 function cleanVariants(input) {
   const allowed = {
     titlePlacement: new Set(['outside', 'top', 'bottom', 'left', 'right', 'fade']),
-    cropAspect: new Set(['wide', 'landscape']),
+    frameAspect: new Set(['natural', 'wide', 'landscape', 'portrait', 'free']),
     cropFill: new Set(['blank', 'match'])
   };
+  const numbers = {
+    frameRatio: [.3, 3, 1000], cropZoom: [.2, 5, 1000], cropX: [0, 100, 100], cropY: [0, 100, 100]
+  };
   const result = {};
-  for (const mode of ['dedicated', 'shared']) {
+  for (const mode of ['dedicated', 'shared', 'more', 'share']) {
     for (const device of ['desktop', 'mobile']) {
       const candidate = input?.[mode]?.[device];
       if (!candidate || typeof candidate !== 'object') continue;
@@ -154,14 +197,17 @@ function cleanVariants(input) {
       for (const [key, choices] of Object.entries(allowed)) {
         if (choices.has(candidate[key])) values[key] = candidate[key];
       }
-      for (const key of ['cropX', 'cropY', 'cropZoom']) {
+      for (const [key, [low, high, scale]] of Object.entries(numbers)) {
         const number = Number(candidate[key]);
-        if (!Number.isFinite(number)) continue;
-        values[key] = key === 'cropZoom'
-          ? Math.min(3, Math.max(.5, number))
-          : Math.min(100, Math.max(-100, number));
+        if (candidate[key] === '' || candidate[key] === null || !Number.isFinite(number)) continue;
+        values[key] = Math.round(Math.min(high, Math.max(low, number)) * scale) / scale;
       }
       if (/^#[0-9a-f]{6}$/i.test(candidate.cropColor || '')) values.cropColor = candidate.cropColor.toLowerCase();
+      if (mode === 'dedicated' && device === 'desktop') {
+        if (candidate.layout === 'portrait') values.layout = 'portrait';
+        const width = Number(candidate.photoWidth);
+        if (Number.isFinite(width) && candidate.photoWidth !== '' && candidate.photoWidth !== null) values.photoWidth = Math.round(Math.min(75, Math.max(25, width)) * 10) / 10;
+      }
       if (Object.keys(values).length) {
         result[mode] ||= {};
         result[mode][device] = values;
@@ -271,6 +317,9 @@ function readSource(file) {
 }
 
 function pageUrlOf(file) {
+  if (path.dirname(file) === path.join(sourceRoot, 'posts') && file.endsWith('.njk')) {
+    try { return readPosts().posts[path.basename(file, '.njk')]?.url || ''; } catch { return ''; }
+  }
   const head = fs.readFileSync(file, 'utf8').slice(0, 3000);
   const front = head.match(/^﻿?---\r?\n([\s\S]*?)\r?\n---/);
   const permalink = front?.[1].match(/^permalink:\s*["']?([^"'\r\n]+?)["']?\s*$/m)?.[1];
@@ -692,6 +741,7 @@ async function bringInLive(state) {
 async function publish() {
   const state = await changes(true);
   if (state.fetchError) throw new Error(state.fetchError);
+  requireMain(state);
   await bringInLive(state);
   await build();
   await command(git, ['add', '-A', '--', 'src']);
@@ -707,9 +757,16 @@ async function publish() {
   return { published: published || 'earlier commits', ...(await changes(false)) };
 }
 
+// Publish, Undo last publish and Sync work on main only: on another branch they would push
+// that branch to the live site or throw away its work.
+function requireMain(state) {
+  if (state.branch !== 'main') throw new Error(`This folder is on the branch ${state.branch}, not main, so Studio doesn't publish, undo or sync here. Nothing was changed.`);
+}
+
 async function undoPublish() {
   const state = await changes(true);
   if (state.fetchError) throw new Error(state.fetchError);
+  requireMain(state);
   if (state.ahead || state.behind) throw new Error('This folder and the live site differ, so Studio won\'t undo anything. Sync first, or ask Claude.');
   if (!state.lastCommit.subject.startsWith(studioPrefix)) throw new Error('The latest change on the live site wasn\'t published from Studio, so Studio won\'t undo it. Ask Claude.');
   if (state.files.some((file) => file.path.startsWith('src/'))) throw new Error('Publish or Sync your saved edits first, then undo.');
@@ -719,22 +776,26 @@ async function undoPublish() {
   return { undone: state.lastCommit.subject, ...(await changes(false)) };
 }
 
-async function syncWithLive(discard) {
+async function syncWithLive(discard, input = {}) {
   const state = await changes(true);
   if (state.fetchError) throw new Error(state.fetchError);
+  requireMain(state);
   if (state.ahead) throw new Error(`${state.ahead} commit${state.ahead === 1 ? '' : 's'} here ${state.ahead === 1 ? 'isn\'t' : 'aren\'t'} on the live site yet. Publish first, or ask Claude.`);
+  let backup = null;
   if (discard) {
+    backup = await keepBackup('Sync', unsavedChanges(input));
     await command(git, ['checkout', 'HEAD', '--', 'src']);
     await command(git, ['clean', '-fd', '--', 'src']);
   }
   const pulled = await bringInLive(state);
   await buildPreview();
-  return { pulled, ...(await changes(false)) };
+  return { pulled, backup, ...(await changes(false)) };
 }
 
 async function api(request, response, url) {
   if (request.method !== 'GET' && request.headers['x-studio-token'] !== token) {
-    sendJson(response, 403, { ok: false, error: 'This request did not come from the local Studio.' });
+    // Each start of Studio has a new token, so a Studio page from before a restart lands here too.
+    sendJson(response, 403, { ok: false, error: request.headers['x-studio-token'] ? 'Studio restarted since this page loaded. Reload the page; unsaved writing comes back as a draft.' : 'This request did not come from the local Studio.' });
     return;
   }
 
@@ -744,80 +805,55 @@ async function api(request, response, url) {
     return;
   }
 
-  if (request.method === 'POST' && url.pathname === '/api/save') {
+  // A post's cover, tile, link preview and details (the Cover panel), into posts.json.
+  if (request.method === 'POST' && url.pathname === '/api/post/meta') {
     const input = await readJson(request);
-    const result = await enqueue(async () => {
-      const content = readStudioContent();
-      if (input.type === 'post') {
-        const known = loadSiteModel().posts.some((item) => item.id === input.id);
-        if (!known) throw new Error('That post is not part of this site.');
-        const previous = content.posts[input.id] || {};
-        content.posts[input.id] = {
-          ...previous,
-          title: String(input.title || '').trim(),
-          bodyHtml: cleanHtml(input.bodyHtml),
-          presentation: {
-            ...(previous.presentation || {}),
-            ...Object.fromEntries(Object.entries(input.presentation || {}).filter(([key]) => ['date', 'image', 'alt', 'fit', 'repo', 'relatedUrl', 'relatedLabel', 'titlePlacement'].includes(key))),
-            defaultExpanded: Boolean(input.presentation?.defaultExpanded),
-            variants: cleanVariants(input.presentation?.variants)
-          }
-        };
-      } else if (input.type === 'page' && input.id !== 'about') {
-        // Saving the guide's HTML here would replace its template for good.
-        throw new Error('Edit this page through its code: click Edit code.');
-      } else if (input.type === 'page') {
-        content.pages[input.id] = {
-          ...(content.pages[input.id] || {}),
-          title: String(input.title || '').trim(),
-          bodyHtml: cleanHtml(input.bodyHtml)
-        };
-      } else {
-        throw new Error('The Studio cannot save this page yet.');
-      }
-      writeStudioContent(content);
-      await buildPreview();
-      return status();
-    });
-    sendJson(response, 200, { ok: true, status: await result });
+    sendJson(response, 200, { ok: true, ...(await enqueue(() => savePostMeta(input))) });
     return;
   }
 
-  if (request.method === 'POST' && url.pathname === '/api/reorder') {
+  // The order of the tiles on the Articles or Projects page.
+  if (request.method === 'POST' && url.pathname === '/api/post/order') {
     const input = await readJson(request);
-    const result = await enqueue(async () => {
-      const model = loadSiteModel();
-      const post = model.posts.find((item) => item.id === input.id);
-      if (!post) throw new Error('That post is not part of this site.');
-      if (!['up', 'down'].includes(input.direction)) throw new Error('Choose whether to move the post up or down.');
-      const ids = model.posts.filter((item) => item.group === post.group).map((item) => item.id);
-      const index = ids.indexOf(post.id);
-      const target = input.direction === 'up' ? index - 1 : index + 1;
-      if (target < 0 || target >= ids.length) return status();
-      [ids[index], ids[target]] = [ids[target], ids[index]];
-      const content = readStudioContent();
-      content.order ||= {};
-      content.order[post.group] = ids;
-      writeStudioContent(content);
-      await buildPreview();
-      return status();
-    });
-    sendJson(response, 200, { ok: true, status: await result });
+    sendJson(response, 200, { ok: true, ...(await enqueue(() => savePostOrder(input))) });
     return;
   }
 
-  if (request.method === 'POST' && url.pathname === '/api/upload') {
+  // A new article or project: a draft page, first on its list.
+  if (request.method === 'POST' && url.pathname === '/api/post/link') {
     const input = await readJson(request);
-    const match = String(input.data || '').match(/^data:(image\/(?:png|jpeg|webp|gif|svg\+xml));base64,(.+)$/s);
-    if (!match) throw new Error('Choose a PNG, JPEG, WebP, GIF, or SVG image.');
-    const extensions = { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp', 'image/gif': '.gif', 'image/svg+xml': '.svg' };
-    const slug = safeSegment(input.slug, 'page');
-    const original = path.parse(String(input.name || 'image'));
-    const filename = `${safeSegment(original.name, 'image')}${extensions[match[1]]}`;
-    const directory = path.join(root, 'src', 'assets', 'images', 'posts', slug);
-    fs.mkdirSync(directory, { recursive: true });
-    fs.writeFileSync(path.join(directory, filename), Buffer.from(match[2], 'base64'));
-    sendJson(response, 200, { ok: true, path: `/assets/images/posts/${slug}/${filename}` });
+    sendJson(response, 200, { ok: true, ...(await enqueue(() => newLinkItem(input))) });
+    return;
+  }
+  if (request.method === 'POST' && url.pathname === '/api/home') {
+    const input = await readJson(request);
+    sendJson(response, 200, { ok: true, ...(await enqueue(() => saveHome(input))) });
+    return;
+  }
+  if (request.method === 'POST' && url.pathname === '/api/post/delete') {
+    const input = await readJson(request);
+    sendJson(response, 200, { ok: true, ...(await enqueue(() => deletePost(input))) });
+    return;
+  }
+  if (request.method === 'POST' && url.pathname === '/api/post/new') {
+    const input = await readJson(request);
+    sendJson(response, 200, { ok: true, ...(await enqueue(() => newPost(input))) });
+    return;
+  }
+
+  // Backups kept before Sync or Revert throws anything away, and restoring one.
+  if (request.method === 'GET' && url.pathname === '/api/backups') {
+    sendJson(response, 200, { ok: true, backups: await listBackups() });
+    return;
+  }
+  if (request.method === 'POST' && url.pathname === '/api/backup') {
+    const input = await readJson(request);
+    sendJson(response, 200, { ok: true, backup: await enqueue(() => backupUnsaved(input)) });
+    return;
+  }
+  if (request.method === 'POST' && url.pathname === '/api/backups/restore') {
+    const input = await readJson(request);
+    sendJson(response, 200, { ok: true, ...(await enqueue(() => restoreBackup(input.ref))) });
     return;
   }
 
@@ -829,7 +865,7 @@ async function api(request, response, url) {
 
   if (request.method === 'POST' && url.pathname === '/api/sync') {
     const input = await readJson(request);
-    sendJson(response, 200, { ok: true, ...(await enqueue(() => syncWithLive(input.discard === true))) });
+    sendJson(response, 200, { ok: true, ...(await enqueue(() => syncWithLive(input.discard === true, input))) });
     return;
   }
 
@@ -918,7 +954,9 @@ async function api(request, response, url) {
   if (request.method === 'POST' && url.pathname === '/api/wysiwyg/data-match') {
     const input = await readJson(request);
     const texts = (Array.isArray(input.texts) ? input.texts : []).slice(0, 800).map(String);
-    sendJson(response, 200, { ok: true, matches: texts.filter((text) => findDataString(text).length === 1) });
+    // Each data file is read once for the whole list.
+    const files = dataFiles().map((file) => ({ file, raw: fs.readFileSync(file, 'utf8') }));
+    sendJson(response, 200, { ok: true, matches: texts.filter((text) => findDataString(text, files).length === 1) });
     return;
   }
 
@@ -965,11 +1003,10 @@ function dataFiles() {
 
 // Text that comes from a data file is matched as a whole JSON string, and only edited
 // when it appears exactly once across the data files.
-function findDataString(text) {
+function findDataString(text, files = null) {
   const needle = JSON.stringify(String(text));
   const hits = [];
-  for (const file of dataFiles()) {
-    const raw = fs.readFileSync(file, 'utf8');
+  for (const { file, raw } of files || dataFiles().map((each) => ({ file: each, raw: fs.readFileSync(each, 'utf8') }))) {
     for (let index = raw.indexOf(needle); index >= 0; index = raw.indexOf(needle, index + needle.length)) hits.push({ file, index, needle });
   }
   return hits;
@@ -982,30 +1019,40 @@ async function writeAndBuild(changes) {
     originals.set(file, fs.readFileSync(file, 'utf8'));
     fs.writeFileSync(file, text, 'utf8');
   }
+  // Git's view of the files, asked while the previews build.
+  const gitStatus = status();
   try {
     await buildPreview();
   } catch (error) {
+    gitStatus.catch(() => {});
     for (const [file, text] of originals) fs.writeFileSync(file, text, 'utf8');
     await buildPreview().catch(() => {});
     throw new Error(`Nothing was saved: with this change ${error.message.charAt(0).toLowerCase()}${error.message.slice(1)}`);
   }
   try { cleanPhotoFiles(); } catch (_) {}
-  return { status: await status(), note: previewNote };
+  return { status: await gitStatus, note: previewNote };
 }
 
 const withLineEndings = (raw, text) => (raw.includes('\r\n') ? String(text).replace(/\r?\n/g, '\r\n') : String(text).replace(/\r\n/g, '\n'));
 
-async function saveOnPage(input) {
+// The files an on-page save would write: each edited region put back in its file, and each
+// edited data text in its JSON file. `strict` (a save) refuses parts that changed since the
+// previews were built; a backup of unsaved edits takes what still applies.
+function onPageChanges(input, strict = true) {
   const byFile = new Map();
   for (const region of Array.isArray(input.regions) ? input.regions : []) {
-    const target = regionTarget(region.id);
-    checkMarkup(region.html);
+    let target;
+    try {
+      target = regionTarget(region.id);
+      checkMarkup(region.html);
+    } catch (error) { if (strict) throw error; continue; }
     if (!byFile.has(target.file)) byFile.set(target.file, []);
     byFile.get(target.file).push({ start: target.start, end: target.end, text: region.html });
   }
   const changes = new Map();
   for (const [file, edits] of byFile) {
-    checkUnchanged(file);
+    if (strict) checkUnchanged(file);
+    else if (previewHashes.get(relativeSource(file)) !== readSource(file).hash) continue;
     const raw = fs.readFileSync(file, 'utf8');
     edits.sort((a, b) => b.start - a.start);
     edits.forEach((edit, index) => {
@@ -1016,17 +1063,33 @@ async function saveOnPage(input) {
     for (const edit of edits) text = text.slice(0, edit.start) + withLineEndings(raw, edit.text) + text.slice(edit.end);
     changes.set(file, text);
   }
+  // Data text that changed elsewhere after the page loaded (the Cover panel, another Studio
+  // tab, an older draft) can't be placed. Already in place: nothing to do. Otherwise a save
+  // that allows it (`partial`) saves the rest and lists it in `changes.skipped`.
+  const skipped = [];
   for (const edit of Array.isArray(input.data) ? input.data : []) {
     const hits = findDataString(edit.old);
-    if (hits.length !== 1) throw new Error(`"${String(edit.old).slice(0, 60)}" is no longer in exactly one data file, so it wasn't saved.`);
+    if (hits.length !== 1) {
+      if (!hits.length && findDataString(edit.new).length) continue;
+      if (strict && !input.partial) throw new Error(`"${String(edit.old).slice(0, 60)}" changed somewhere else after this page loaded, so Studio can't tell where your text goes. Nothing was saved.`);
+      skipped.push({ old: String(edit.old), new: String(edit.new) });
+      continue;
+    }
     const { file, needle } = hits[0];
-    checkUnchanged(file);
+    if (strict) checkUnchanged(file);
     const raw = changes.get(file) || fs.readFileSync(file, 'utf8');
     const index = raw.indexOf(needle);
     changes.set(file, raw.slice(0, index) + JSON.stringify(String(edit.new)) + raw.slice(index + needle.length));
   }
-  if (!changes.size) return { status: await status(), note: previewNote };
-  return writeAndBuild(changes);
+  changes.skipped = skipped;
+  return changes;
+}
+
+async function saveOnPage(input) {
+  const changes = onPageChanges(input);
+  const skipped = changes.skipped;
+  if (!changes.size) return { status: await status(), note: previewNote, skipped };
+  return { ...(await writeAndBuild(changes)), skipped };
 }
 
 // Whole-element operations for a region that is a single element, such as one paragraph:
@@ -1059,6 +1122,435 @@ async function blockOperation(input) {
   }
   return writeAndBuild(new Map([[file, text]]));
 }
+
+// ---- Articles and projects: Cover panel, tile order, new posts ----
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const assetPath = (value) => {
+  const text = String(value || '').trim();
+  if (!text) return '';
+  if (!/^\/assets\/[^\s"'<>]+$/.test(text)) throw new Error(`${text} isn't a file under /assets/.`);
+  if (!fs.existsSync(path.join(sourceRoot, decodeURIComponent(text.split('?')[0])))) throw new Error(`${text} doesn't exist.`);
+  return text;
+};
+const plainText = (value, limit = 600) => String(value || '').replace(/\s+/g, ' ').trim().slice(0, limit);
+
+async function imageSize(src) {
+  try {
+    const metadata = await sharp()(path.join(sourceRoot, src)).metadata();
+    return { width: metadata.width, height: metadata.pageHeight || metadata.height };
+  } catch { return {}; }
+}
+
+// The link preview with its crop (posts.json `variants.share.desktop`): a 1200 × 630 JPEG of
+// the preview's photo (its own, else the key photo, else the tile's) at its zoom and place, with
+// white or the matched color beyond it, saved next to the page's photos as
+// <folder>-link-preview.jpg and listed as `share.preview`. Without a crop there's no file and
+// LinkedIn, X and chat apps cut the photo from its middle themselves.
+const PREVIEW = { width: 1200, height: 630 };
+async function renderLinkPreview(id, entry) {
+  const source = entry.share?.image || entry.image || entry.tile?.image || '';
+  const crop = entry.variants?.share?.desktop;
+  const folder = safeSegment(id, 'page');
+  const preview = `/assets/images/posts/${folder}/${folder}-link-preview.jpg`;
+  const file = path.join(sourceRoot, preview);
+  if (!source || !crop) {
+    if (entry.share?.preview) {
+      fs.rmSync(path.join(sourceRoot, entry.share.preview), { force: true });
+      delete entry.share.preview;
+      if (!Object.keys(entry.share).length) delete entry.share;
+    }
+    return;
+  }
+  const input = path.join(sourceRoot, source);
+  const metadata = await sharp()(input).metadata();
+  const turned = (metadata.orientation || 1) >= 5;
+  const natural = turned ? metadata.height / metadata.width : metadata.width / (metadata.pageHeight || metadata.height);
+  const frame = PREVIEW.width / PREVIEW.height;
+  const fill = Math.max(natural / frame, frame / natural);
+  const zoom = Number.isFinite(Number(crop.cropZoom)) ? Number(crop.cropZoom) : fill;
+  const width = Math.max(1, Math.round(zoom * Math.min(1, natural / frame) * PREVIEW.width));
+  const height = Math.max(1, Math.round(zoom * Math.min(1, frame / natural) * PREVIEW.height));
+  const left = Math.round((PREVIEW.width - width) * (crop.cropX ?? 50) / 100);
+  const top = Math.round((PREVIEW.height - height) * (crop.cropY ?? 50) / 100);
+  // The part of the sized photo inside the 1200 × 630 frame.
+  const cut = { left: Math.max(0, -left), top: Math.max(0, -top) };
+  cut.width = Math.min(width - cut.left, PREVIEW.width - Math.max(0, left));
+  cut.height = Math.min(height - cut.top, PREVIEW.height - Math.max(0, top));
+  const background = crop.cropFill === 'match' && /^#[0-9a-f]{6}$/i.test(crop.cropColor || '') ? crop.cropColor : '#ffffff';
+  const layers = [];
+  if (cut.width > 0 && cut.height > 0) {
+    const photo = await sharp()(input).rotate().resize(width, height, { fit: 'fill' }).extract(cut).toBuffer();
+    layers.push({ input: photo, left: Math.max(0, left), top: Math.max(0, top) });
+  }
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  await sharp()({ create: { ...PREVIEW, channels: 3, background } }).composite(layers).jpeg({ quality: 86, mozjpeg: true }).toFile(file);
+  entry.share = { ...(entry.share || {}), preview };
+}
+
+// Writes posts.json and rebuilds; if the site then doesn't build, posts.json goes back.
+async function writePosts(data) {
+  return writeAndBuild(new Map([[postsFile, postsText(data)]]));
+}
+
+async function savePostMeta(input) {
+  const data = readPosts();
+  const entry = data.posts?.[input.id];
+  if (!entry) throw new Error('That post is not part of this site.');
+  const meta = input.meta || {};
+  if ('date' in meta) {
+    if (meta.date && !DATE.test(meta.date)) throw new Error('Give the date as YYYY-MM-DD.');
+    entry.date = meta.date || '';
+  }
+  if ('summary' in meta) entry.summary = plainText(meta.summary);
+  // The label on its tile: Project or Open source, or (empty) from whether it has a repository.
+  if ('kind' in meta) {
+    if (['Project', 'Open source'].includes(meta.kind)) entry.kind = meta.kind; else delete entry.kind;
+  }
+  // A subtile item's title and link are set in the Cover panel (it has no page to write on).
+  if ('title' in meta && entry.page === 'link') {
+    const title = plainText(meta.title, 200);
+    if (!title) throw new Error('Give it a title.');
+    entry.title = title;
+  }
+  if ('link' in meta && entry.page === 'link') {
+    const link = String(meta.link || '').trim();
+    if (!/^https:\/\/[^\s"'<>]+$/.test(link)) throw new Error('The link has to start with https://.');
+    entry.url = link;
+  }
+  if ('repo' in meta) {
+    const repo = String(meta.repo || '').trim();
+    if (repo && !/^https:\/\/[^\s"'<>]+$/.test(repo)) throw new Error('The repository link has to start with https://.');
+    if (repo) entry.repo = repo; else delete entry.repo;
+  }
+  // The GitHub button's text; View on GitHub isn't stored.
+  if ('repoText' in meta) {
+    const text = plainText(meta.repoText, 60);
+    if (text && text !== 'View on GitHub') entry.repoText = text; else delete entry.repoText;
+  }
+  if ('image' in meta) entry.image = assetPath(meta.image);
+  if ('alt' in meta) entry.alt = plainText(meta.alt, 300);
+  if ('variants' in meta) entry.variants = cleanVariants(meta.variants);
+  if ('tile' in meta) {
+    const tile = { ...(entry.tile || {}) };
+    tile.separate = Boolean(meta.tile?.separate);
+    const image = assetPath(meta.tile?.image);
+    if (image) { tile.image = image; tile.alt = plainText(meta.tile?.alt, 300); } else { delete tile.image; delete tile.alt; }
+    // The photo's share of a wide tile, in %; 50 is the default and isn't stored.
+    const photoWidth = Math.round(Number(meta.tile?.photoWidth) * 10) / 10;
+    if (Number.isFinite(photoWidth) && photoWidth !== 50 && 'photoWidth' in (meta.tile || {})) tile.photoWidth = Math.min(75, Math.max(25, photoWidth));
+    else if ('photoWidth' in (meta.tile || {})) delete tile.photoWidth;
+    if (!tile.separate) delete tile.separate;
+    if (Object.keys(tile).length) entry.tile = tile; else delete entry.tile;
+  }
+  if ('share' in meta) {
+    const image = assetPath(meta.share?.image);
+    if (image) {
+      const size = await imageSize(image);
+      entry.share = { image, alt: plainText(meta.share?.alt, 300), ...(size.width ? { width: size.width, height: size.height } : {}) };
+    } else delete entry.share;
+  }
+  if ('draft' in meta) {
+    if (meta.draft) entry.draft = true; else delete entry.draft;
+  }
+  // Subtiles under its tile on the Projects page: pages of this site, or https links with an
+  // optional title (subtilesOf in .eleventy.js).
+  if ('subtiles' in meta) {
+    const subtiles = (Array.isArray(meta.subtiles) ? meta.subtiles : []).slice(0, 12).map((item) => {
+      const text = plainText(item?.text || '', 240);
+      if (item?.post) return data.posts[item.post] ? { post: String(item.post), ...(text ? { text } : {}) } : null;
+      const url = String(item?.url || '').trim();
+      if (!/^https:\/\/[^\s"'<>]+$/.test(url)) return null;
+      const title = plainText(item.title || '', 120);
+      const photo = item.photo ? assetPath(item.photo) : '';
+      return { url, ...(title ? { title } : {}), ...(photo ? { photo } : {}), ...(text ? { text } : {}) };
+    }).filter(Boolean);
+    if (subtiles.length) entry.subtiles = subtiles; else delete entry.subtiles;
+  }
+  // Discussion under the page (partials/discussion.njk): its posts on X and LinkedIn, replies
+  // picked from X (one link per line), and LinkedIn comments quoted with their authors'
+  // permission (blocks split by a blank line: "Name | link to the comment", then the text).
+  if ('discussion' in meta) {
+    const input = meta.discussion || {};
+    const X = /^(www\.|mobile\.)?(x|twitter)\.com$/;
+    const LINKEDIN = /^([a-z]+\.)?linkedin\.com$/;
+    const link = (value, hosts, what) => {
+      const url = String(value || '').trim();
+      if (!url) return '';
+      let parsed;
+      try { parsed = new URL(url); } catch { throw new Error(`"${url.slice(0, 80)}" isn't a link.`); }
+      if (parsed.protocol !== 'https:' || !hosts.test(parsed.hostname)) throw new Error(`${url.slice(0, 80)} isn't a link to ${what}.`);
+      return url;
+    };
+    const discussion = {};
+    const x = link(input.x, X, 'X');
+    const linkedin = link(input.linkedin, LINKEDIN, 'LinkedIn');
+    if (x) discussion.x = x;
+    if (linkedin) discussion.linkedin = linkedin;
+    const replies = [...new Set(String(input.replies || '').split(/\s+/).filter(Boolean).map((url) => {
+      const reply = link(url, X, 'X');
+      if (!/\/status\/\d+/.test(new URL(reply).pathname)) throw new Error(`${reply.slice(0, 80)} isn't a link to a post on X.`);
+      return reply;
+    }))].slice(0, 20);
+    if (replies.length) discussion.replies = replies;
+    const quotes = String(input.quotes || '').split(/\r?\n\s*\r?\n/).map((block) => {
+      const [head = '', ...rest] = block.trim().split(/\r?\n/);
+      const [name, url] = head.split('|').map((part) => part.trim());
+      const text = plainText(rest.join(' '), 1500);
+      if (!name && !text) return null;
+      if (!name || !text) throw new Error('Each LinkedIn comment needs a first line with the name (then | and a link), then the comment.');
+      const href = url ? link(url, LINKEDIN, 'LinkedIn') : '';
+      return { name: plainText(name, 80), ...(href ? { url: href } : {}), text };
+    }).filter(Boolean).slice(0, 20);
+    if (quotes.length) discussion.quotes = quotes;
+    if (Object.keys(discussion).length) entry.discussion = discussion; else delete entry.discussion;
+  }
+  await renderLinkPreview(input.id, entry);
+  return writePosts(data);
+}
+
+// Deleting an article or project: its page file, its entry and places in posts.json, the
+// subtiles that point to it, and its photo folder when no other page uses it. A backup of src/
+// comes first (Publish › Backups). `check` only reports what points to it. A page with a layout
+// of its own (The Negotiator II) isn't deleted here.
+async function deletePost(input) {
+  const data = readPosts();
+  const entry = data.posts?.[input.id];
+  if (!entry) throw new Error('That page is not part of this site.');
+  if (entry.page === 'own') throw new Error(`${entry.title} has a page of its own (${entry.url}), so Studio doesn't delete it.`);
+  const file = postFile(input.id);
+  const others = sourceFiles().filter((each) => each !== file && each !== postsFile && !each.startsWith(path.join(sourceRoot, 'assets')));
+  const links = entry.url ? others.filter((each) => fs.readFileSync(each, 'utf8').includes(entry.url)).map(relativeSource) : [];
+  const parents = Object.entries(data.posts).filter(([slug, other]) => slug !== input.id && (other.subtiles || []).some((item) => item.post === input.id)).map(([, other]) => other.title);
+  if (input.check) return { links, parents };
+
+  const backup = await keepBackup(`Before deleting ${entry.title}`);
+  for (const list of LISTS) data.order[list] = (data.order[list] || []).filter((slug) => slug !== input.id);
+  delete data.posts[input.id];
+  if (data.home) for (const list of LISTS) data.home[list] = (data.home[list] || []).map((slug) => (slug === input.id ? '' : slug));
+  for (const other of Object.values(data.posts)) {
+    if (!other.subtiles) continue;
+    other.subtiles = other.subtiles.filter((item) => item.post !== input.id);
+    if (!other.subtiles.length) delete other.subtiles;
+  }
+  const page = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
+  fs.rmSync(file, { force: true });
+  let result;
+  try {
+    result = await writePosts(data);
+  } catch (error) {
+    if (page !== null) fs.writeFileSync(file, page, 'utf8');
+    await buildPreview().catch(() => {});
+    throw error;
+  }
+  // Its photos go too, unless another page or entry uses one of them.
+  const folder = safeSegment(input.id, 'page');
+  const photos = photoDirectory(folder);
+  const prefix = `/assets/images/posts/${folder}/`;
+  if (fs.existsSync(photos) && !(others.some((each) => fs.readFileSync(each, 'utf8').includes(prefix)) || postsText(data).includes(prefix))) fs.rmSync(photos, { recursive: true, force: true });
+  return { ...result, backup };
+}
+
+// The home page's slots (posts.json `home`): three per list, each a post on that list or ''
+// for the next on the list (homePicks in .eleventy.js).
+async function saveHome(input) {
+  const data = readPosts();
+  const home = {};
+  for (const list of LISTS) {
+    const slots = [0, 1, 2].map((index) => String((Array.isArray(input[list]) ? input[list] : [])[index] || ''));
+    const missing = slots.find((slug) => slug && !(data.order[list] || []).includes(slug) && !(list === 'projects' && data.posts[slug]?.page === 'link'));
+    if (missing) throw new Error(`${data.posts[missing]?.title || missing} isn't on the ${list === 'projects' ? 'Projects' : 'Articles'} list.`);
+    home[list] = slots;
+  }
+  if (LISTS.every((list) => home[list].every((slug) => !slug))) delete data.home;
+  else data.home = home;
+  return writePosts(data);
+}
+
+// A subtile item: a tile with no page of its own, under a project on the Projects page, that
+// goes to a link (a GitHub repository, say). It lives under `parent`, can be placed under other
+// projects too, and can go on the home page. Its photo, title and text are set in its Cover panel.
+async function newLinkItem(input) {
+  const data = readPosts();
+  const parent = data.posts?.[input.parent];
+  if (!parent) throw new Error('Choose the project it goes under first.');
+  const url = String(input.url || '').trim();
+  if (!/^https:\/\/[^\s"'<>]+$/.test(url)) throw new Error('Give a link that starts with https://.');
+  const address = new URL(url);
+  const github = address.hostname === 'github.com';
+  const name = github ? address.pathname.replace(/^\/+|\/+$/g, '') : address.hostname.replace(/^www\./, '');
+  const base = safeSegment(name.split('/').pop(), 'link');
+  let slug = base;
+  for (let counter = 2; data.posts[slug] || fs.existsSync(postFile(slug)); counter += 1) slug = `${base}-${counter}`;
+  data.posts[slug] = { title: name, url, page: 'link', parent: String(input.parent), summary: '', image: '', alt: '', variants: {}, ...(github ? { repo: url } : {}) };
+  parent.subtiles = [...(parent.subtiles || []), { post: slug }];
+  return { ...(await writePosts(data)), id: slug };
+}
+
+async function savePostOrder(input) {
+  const data = readPosts();
+  if (!LISTS.includes(input.list)) throw new Error('Studio sent an unknown list.');
+  const current = data.order[input.list] || [];
+  const next = Array.isArray(input.order) ? input.order.map(String) : [];
+  if (next.length !== current.length || new Set(next).size !== next.length || next.some((slug) => !current.includes(slug))) {
+    throw new Error('The tiles changed since the page was loaded. Nothing was moved.');
+  }
+  data.order[input.list] = next;
+  return writePosts(data);
+}
+
+// A new post: a draft (not on the live site until Draft is switched off in its Cover panel),
+// first on its list, with a page that has one paragraph to start from.
+async function newPost(input) {
+  const list = LISTS.includes(input.list) ? input.list : 'articles';
+  const title = plainText(input.title, 200);
+  if (!title) throw new Error('Give the new page a title.');
+  const data = readPosts();
+  // The address comes from the title: words joined by dashes, cut at a word under 48 letters.
+  let base = safeSegment(title.normalize('NFKD').replace(/[̀-ͯ]/g, ''), 'page');
+  if (base.length > 48) base = base.slice(0, 48).replace(/-[^-]*$/, '') || base.slice(0, 48);
+  let slug = base;
+  const section = list === 'projects' ? 'projects' : 'articles';
+  const taken = (candidate) => data.posts[candidate] || fs.existsSync(postFile(candidate)) || Object.values(data.posts).some((entry) => entry.url === `/${section}/${candidate}/`);
+  for (let counter = 2; taken(slug); counter += 1) slug = `${base}-${counter}`;
+  const today = new Date();
+  const date = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  data.posts[slug] = { title, date, url: `/${section}/${slug}/`, summary: '', image: '', alt: '', variants: {}, draft: true };
+  data.order[list] = [slug, ...(data.order[list] || [])];
+  const file = postFile(slug);
+  const original = fs.readFileSync(postsFile, 'utf8');
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, '<div class="note-body reading-width">\n  <p>Start writing here.</p>\n</div>\n', 'utf8');
+  fs.writeFileSync(postsFile, postsText(data), 'utf8');
+  try {
+    await buildPreview();
+  } catch (error) {
+    fs.rmSync(file, { force: true });
+    fs.writeFileSync(postsFile, original, 'utf8');
+    await buildPreview().catch(() => {});
+    throw new Error(`The new page wasn't made: ${error.message}`);
+  }
+  return { id: slug, status: await status() };
+}
+
+// ---- Backups ----
+// Before Sync or Revert throws anything away, Studio keeps a backup: a snapshot of src/ as it
+// is (files Git doesn't track yet included), with unsaved edits applied for Revert. Each one
+// is a commit under refs/studio-backups/ in this folder's Git, never pushed. Git stores a file
+// once however many backups have it, so a backup costs only what changed. The newest 20 are
+// kept; Git drops the rest from disk in its own time (git gc).
+const BACKUP_REFS = 'refs/studio-backups/';
+const BACKUP_LIMIT = 20;
+// Git can print warnings (line endings) with an object id; the id is the last word that is one.
+const objectId = (output) => output.split(/\s+/).filter((word) => /^[0-9a-f]{40,64}$/.test(word)).pop() || '';
+
+// `unsavedOnly`: the backup holds only `extra` (Revert's unsaved edits), compared with the
+// files as saved. `replacing` (a backup about to be restored): it holds only the files that
+// restore replaces, as they are now. Otherwise it holds src/ as it is, compared with the last
+// commit (Sync).
+async function keepBackup(label, extra = new Map(), { unsavedOnly = false, replacing = null } = {}) {
+  const index = path.join(os.tmpdir(), `studio-backup-${process.pid}-${Date.now()}.index`);
+  const env = { ...process.env, GIT_INDEX_FILE: index };
+  const temporary = [];
+  try {
+    await command(git, ['read-tree', 'HEAD'], { env });
+    await command(git, ['add', '-A', '--', 'src'], { env });
+    let parent = objectId(await command(git, ['rev-parse', 'HEAD']));
+    if (unsavedOnly) {
+      const saved = objectId(await command(git, ['write-tree'], { env }));
+      parent = objectId(await command(git, ['commit-tree', saved, '-p', parent, '-m', 'Studio backup: the files as saved']));
+    }
+    if (replacing) {
+      // The parent is src/ as it will be after the restore.
+      for (const file of replacing.files) {
+        if (file.state === 'D') { await command(git, ['update-index', '--force-remove', '--', file.path], { env }); continue; }
+        const [mode, , blob] = (await command(git, ['ls-tree', replacing.commit, '--', file.path])).split('\t')[0].trim().split(/\s+/);
+        await command(git, ['update-index', '--add', '--cacheinfo', `${mode},${blob},${file.path}`], { env });
+      }
+      const after = objectId(await command(git, ['write-tree'], { env }));
+      parent = objectId(await command(git, ['commit-tree', after, '-p', parent, '-m', 'Studio backup: after the restore']));
+      await command(git, ['read-tree', 'HEAD'], { env });
+      await command(git, ['add', '-A', '--', 'src'], { env });
+    }
+    for (const [file, text] of extra) {
+      const holder = path.join(os.tmpdir(), `studio-backup-${process.pid}-${temporary.length}-${Date.now()}`);
+      fs.writeFileSync(holder, text, 'utf8');
+      temporary.push(holder);
+      const relative = relativeSource(file);
+      const blob = objectId(await command(git, ['hash-object', '-w', `--path=${relative}`, holder]));
+      if (!blob) throw new Error(`Git didn't store ${relative} for the backup.`);
+      await command(git, ['update-index', '--add', '--cacheinfo', `100644,${blob},${relative}`], { env });
+    }
+    const tree = objectId(await command(git, ['write-tree'], { env }));
+    if (tree === objectId(await command(git, ['rev-parse', `${parent}^{tree}`]))) return null;
+    const commit = objectId(await command(git, ['commit-tree', tree, '-p', parent, '-m', `Studio backup: ${label}`]));
+    const ref = `${BACKUP_REFS}${new Date().toISOString().replace(/[:.]/g, '-')}`;
+    await command(git, ['update-ref', ref, commit]);
+    const refs = (await command(git, ['for-each-ref', '--sort=-refname', '--format=%(refname)', BACKUP_REFS])).split(/\r?\n/).filter(Boolean);
+    for (const old of refs.slice(BACKUP_LIMIT)) await command(git, ['update-ref', '-d', old]);
+    return { ref, label };
+  } finally {
+    fs.rmSync(index, { force: true });
+    temporary.forEach((holder) => fs.rmSync(holder, { force: true }));
+  }
+}
+
+async function backupFiles(commit) {
+  const output = await command(git, ['diff', '--name-status', '--no-renames', `${commit}^`, commit, '--', 'src']);
+  return output.split(/\r?\n/).filter(Boolean).map((line) => {
+    const [state, file] = line.split('\t');
+    return { state, path: file };
+  });
+}
+
+async function listBackups() {
+  const output = await command(git, ['for-each-ref', '--sort=-refname', '--format=%(refname)%09%(objectname)%09%(creatordate:iso-strict)%09%(contents:subject)', BACKUP_REFS]);
+  const backups = [];
+  for (const line of output.split(/\r?\n/).filter(Boolean)) {
+    const [ref, commit, date, subject] = line.split('\t');
+    backups.push({ ref, date, label: subject.replace(/^Studio backup: /, ''), files: await backupFiles(commit).catch(() => []) });
+  }
+  return backups;
+}
+
+// Revert: the unsaved edits it's about to throw away, applied to the files, as a backup.
+async function backupUnsaved(input) {
+  return keepBackup(`Revert · ${plainText(input.page, 120) || 'a page'}`, unsavedChanges(input), { unsavedOnly: true });
+}
+
+// Unsaved edits Studio sends before throwing them away: on-page edits, and the code panel's
+// file. Edits that no longer fit their file are left out.
+function unsavedChanges(input = {}) {
+  const changes = onPageChanges(input, false);
+  if (input.code?.path) {
+    try {
+      const file = resolveSource(input.code.path, true);
+      changes.set(file, withLineEndings(fs.readFileSync(file, 'utf8'), String(input.code.content ?? '')));
+    } catch {}
+  }
+  return changes;
+}
+
+// Puts back the files a backup changed, as they were in it. The state before is a backup too.
+async function restoreBackup(ref) {
+  if (!String(ref || '').startsWith(BACKUP_REFS)) throw new Error('That isn\'t one of Studio\'s backups.');
+  const commit = objectId(await command(git, ['rev-parse', '--verify', `${ref}^{commit}`]).catch(() => { throw new Error('That backup is gone.'); }));
+  const files = await backupFiles(commit);
+  if (!files.length) throw new Error('That backup has no changes to put back.');
+  // The backup's time as on this PC: 2026-12-03 16:51.
+  const when = (await command(git, ['log', '-1', '--date=format-local:%Y-%m-%d %H:%M', '--format=%cd', commit])).trim();
+  await keepBackup(`Before restoring the backup from ${when}`, new Map(), { replacing: { commit, files } });
+  const restore = files.filter((file) => file.state !== 'D').map((file) => file.path);
+  // Files only: what's staged for a commit stays as it is.
+  if (restore.length) await command(git, ['restore', `--source=${commit}`, '--worktree', '--', ...restore]);
+  for (const file of files.filter((each) => each.state === 'D')) fs.rmSync(path.join(root, file.path), { force: true });
+  await buildPreview();
+  return { restored: files.length, status: await status() };
+}
+
+// Files the site copies as they are (addPassthroughCopy in .eleventy.js): the previews serve
+// them straight from src, so Studio's builds don't copy them (tools/studio-eleventy.js).
+const fromSource = (pathname) => /^\/(assets\/|favicon\.svg$|bcv2\/(console|flash)\/|bcv2\/bcv2\.py$)/.test(pathname);
 
 function staticPath(rootDirectory, pathname) {
   let relative = decodeURIComponent(pathname).replace(/^\/+/, '');
@@ -1100,7 +1592,7 @@ async function handle(request, response) {
     if (url.pathname.startsWith('/__studio/')) {
       const pathname = url.pathname.slice('/__studio/'.length);
       if (serveFile(response, staticPath(studioRoot, pathname))) return;
-    } else if (url.pathname.startsWith('/assets/') && serveFile(response, staticPath(sourceRoot, url.pathname))) {
+    } else if (fromSource(url.pathname) && serveFile(response, staticPath(sourceRoot, url.pathname))) {
       return;
     } else if (serveFile(response, staticPath(previewRoot, url.pathname), url.searchParams.has('studio-edit')
       // Editing: the page's own scripts stay off, so what's edited is exactly what the template made.

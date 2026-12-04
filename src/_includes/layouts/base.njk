@@ -1,3 +1,4 @@
+{%- set pageUrl = page.url or "" -%}
 <!doctype html>
 <html lang="{{ site.language }}" data-theme="system">
   <head>
@@ -19,21 +20,21 @@
         </a>
 
         <nav class="site-nav" aria-label="Primary navigation">
-          <a{% if page.url == '/' or page.url == '/notes/' or '/notes/' in page.url or '/articles/' in page.url %} class="active"{% endif %} href="/">Articles</a>
-          <a{% if page.url == '/projects/' or '/projects/' in page.url or '/bcv2/' in page.url %} class="active"{% endif %} href="/projects/">Projects</a>
-          <a{% if page.url == '/open-source/' or '/open-source/' in page.url %} class="active"{% endif %} href="/open-source/">Open source</a>
-          <a{% if page.url == '/about/' %} class="active"{% endif %} href="/about/">About</a>
+          <a{% if '/notes/' in pageUrl or '/articles/' in pageUrl %} class="active"{% endif %} href="/articles/">Articles</a>
+          <a{% if '/projects/' in pageUrl or '/open-source/' in pageUrl or '/bcv2/' in pageUrl %} class="active"{% endif %} href="/projects/">Projects and open source</a>
+          <a{% if pageUrl == '/about/' %} class="active"{% endif %} href="/about/">About</a>
         </nav>
 
         <form class="header-search" action="/search/" method="get" role="search" data-search-form>
           <span class="search-mark" aria-hidden="true"></span>
-          <input type="search" name="q" aria-label="Search the site" placeholder="Search everything…" autocomplete="off" data-search-input>
+          <input type="search" name="q" aria-label="Search the site" placeholder="Search" autocomplete="off" data-search-input>
         </form>
       </div>
     </header>
 
     <main id="content">
       {% block content %}{{ content | safe }}{% endblock %}
+      {% if more %}{% include "partials/more.njk" %}{% endif %}
     </main>
 
     <footer class="site-footer shell">
@@ -53,7 +54,7 @@
         <a href="/feed.xml">RSS</a>
       </span>
     </footer>
-    <script src="/assets/js/theme.js" defer></script>
-    <script src="/assets/js/photo-viewer.js" defer></script>
+    <script src="/assets/js/theme.js?v={{ 'assets/js/theme.js' | fileHash }}" defer></script>
+    <script src="/assets/js/photo-viewer.js?v={{ 'assets/js/photo-viewer.js' | fileHash }}" defer></script>
   </body>
 </html>

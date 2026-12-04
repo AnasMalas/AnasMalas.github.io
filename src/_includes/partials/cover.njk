@@ -1,0 +1,26 @@
+{#- The top of an article or project page: its key photo, label, date and title, placed and
+    framed as set in Studio's Cover panel (posts.json `variants.dedicated`). A `video` plays in
+    the photo's place, with the photo as its poster. On desktop the
+    layout is landscape (the photo across the width) or portrait (the photo on the left, the
+    title beside it). Needs `entry` and `slug`. -#}
+{%- set desktop = entry | coverView('desktop') -%}
+{%- set mobile = entry | coverView('mobile') -%}
+{%- set kind = entry | kindOf(slug, posts) -%}
+{%- macro heading(level) -%}
+<div class="post-meta"><span class="post-kind">{{ kind }}</span>{% if entry.date %}<time datetime="{{ entry.date }}">{{ entry.date | readableDate }}</time>{% endif %}</div>
+<h{{ level }} class="showcase-title">{{ entry.title }}</h{{ level }}>
+{%- endmacro -%}
+<header class="cover{% if entry.image %} has-photo layout-desktop-{{ desktop.layout }} title-desktop-{{ desktop.titlePlacement }} title-mobile-{{ mobile.titlePlacement }}{% if desktop.crop %} crop-desktop{% if desktop.cropFill == 'match' %} fill-desktop-match{% endif %}{% endif %}{% if mobile.crop %} crop-mobile{% if mobile.cropFill == 'match' %} fill-mobile-match{% endif %}{% endif %}{% else %} text-only{% endif %}"{% if entry.image %} style="--cover-photo: {{ desktop.photoWidth }}%; {{ desktop | cropStyle('desktop') }}{{ mobile | cropStyle('mobile') }}"{% endif %}>
+  {%- if entry.image %}
+  <div class="showcase-visual">
+    <div class="showcase-frame">{% if entry.video %}<video class="showcase-photo" src="{{ entry.video }}" poster="{{ entry.image }}" autoplay muted loop playsinline aria-label="{{ entry.alt }}"></video>{% else %}<img class="showcase-photo" src="{{ entry.image }}" alt="{{ entry.alt }}" fetchpriority="high" decoding="async">{% endif %}</div>
+    <div class="showcase-heading heading-overlay">{{ heading(2) }}</div>
+  </div>
+  {%- endif %}
+  <div class="showcase-heading heading-outside">
+    {{ heading(1) }}
+    {%- if entry.repo %}
+    <a class="repo-button" href="{{ entry.repo }}" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .8a11.4 11.4 0 0 0-3.6 22.2c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.6-1.4-1.4-1.8-1.4-1.8-1.1-.8.1-.8.1-.8 1.2.1 1.9 1.3 1.9 1.3 1.1 1.9 2.9 1.3 3.6 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.2 11.2 0 0 1 6 0C17.5 4.3 18.5 4.6 18.5 4.6c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .4.2.7.8.6A11.4 11.4 0 0 0 12 .8Z"/></svg><span class="repo-text">{{ entry.repoText or 'View on GitHub' }}</span> <span aria-hidden="true">↗</span></a>
+    {%- endif %}
+  </div>
+</header>

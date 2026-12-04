@@ -6,7 +6,7 @@
 // code-bearing tags put back to their source, and the server replaces exactly that range
 // of the template. Text that comes from a JSON data file is edited in that file.
 (function () {
-  const BLOCK_TAGS = new Set(['P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'LI', 'FIGURE', 'BLOCKQUOTE', 'UL', 'OL', 'DETAILS', 'SECTION', 'DIV', 'PRE', 'TABLE', 'HR', 'ASIDE', 'HEADER', 'FOOTER', 'ARTICLE', 'DL']);
+  const BLOCK_TAGS = new Set(['P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'LI', 'FIGURE', 'BLOCKQUOTE', 'UL', 'OL', 'DETAILS', 'SECTION', 'DIV', 'PRE', 'TABLE', 'HR', 'ASIDE', 'HEADER', 'FOOTER', 'ARTICLE', 'DL', 'NAV']);
   // Links and spans laid out as blocks (cards, rows) move like blocks too.
   const isBlock = (node) => BLOCK_TAGS.has(node.tagName)
     || (['A', 'SPAN'].includes(node.tagName) && !['inline', 'inline-block', 'contents'].includes(node.ownerDocument.defaultView.getComputedStyle(node).display));
@@ -141,6 +141,7 @@
     ['.gallery-row, .bcv2-gallery-row', 'Photo row'],
     ['.gallery-caption', 'Row caption'],
     ['.update-card', 'Note box'],
+    ['.toc', 'Contents'],
     ['.note-body', 'Page body'],
     ['.note-hero', 'Page header'],
     ['.callout, .bcv2-callout', 'Callout'],
@@ -236,6 +237,8 @@
     // A draft to put back as each preview loads (autosave), and how each part looked on load.
     let pendingDraft = null;
     let draftNotice = false;
+    // What was typed while a save ran: put back into the rebuilt page (applyLate).
+    let lateEdits = null;
 
     const frames = () => host.frames().filter((frame) => frame.contentDocument);
     const regionsWithId = (document, id) => Array.from(document.querySelectorAll('[data-studio-region]')).filter((region) => region.dataset.studioRegion === id);
@@ -599,6 +602,56 @@
       }
     }
 
+    // A save moves the parts after the saved text in its file, so a part typed in during the
+    // save is found again by its file and its place among that file's parts on the page.
+    const fileOfRegion = (id) => String(id).replace(/:\d+:\d+$/, '');
+    const fileRegionIds = (document, file) => [...new Set(Array.from(document.querySelectorAll('[data-studio-region]'), (region) => region.dataset.studioRegion))]
+      .filter((id) => fileOfRegion(id) === file);
+
+    // After a save's reply: the parts and data text that changed since it was sent.
+    function editsSince(source, sent, sentData) {
+      commit();
+      flushSyncs();
+      const document = source?.contentDocument;
+      const regions = [];
+      if (document) {
+        for (const id of dirtyRegions) {
+          const element = regionsWithId(document, id)[0];
+          if (!element || (sent.has(id) && sent.get(id) === serialize(element))) continue;
+          const file = fileOfRegion(id);
+          const ids = fileRegionIds(document, file);
+          regions.push({ file, index: ids.indexOf(id), count: ids.length, html: element.innerHTML, text: element.textContent.trim() });
+        }
+      }
+      const data = [];
+      for (const [original, value] of dataEdits) {
+        const saved = sentData.has(original) ? sentData.get(original) : original;
+        if (value !== saved) data.push([saved, value]);
+      }
+      return regions.length || data.length ? { regions, data, told: false } : null;
+    }
+
+    function applyLate(frame) {
+      if (!lateEdits) return;
+      const document = frame.contentDocument;
+      const lost = [];
+      lateEdits.regions.forEach((edit) => {
+        const ids = fileRegionIds(document, edit.file);
+        const id = ids.length === edit.count ? ids[edit.index] : null;
+        if (!id) { lost.push(edit.text); return; }
+        regionsWithId(document, id).forEach((region) => { region.innerHTML = edit.html; });
+        dirtyRegions.add(id);
+      });
+      lateEdits.data.forEach(([original, value]) => dataEdits.set(original, value));
+      lastFrame = lastFrame || frame;
+      if (isDirty()) host.markDirty();
+      if (lost.length && !lateEdits.told) {
+        lateEdits.told = true;
+        const clip = (text) => (text.length > 120 ? `${text.slice(0, 120)}…` : text);
+        host.toast(`What you typed while saving couldn't be put back, because that part of the page changed shape: ${lost.map((text) => `"${clip(text)}"`).join(', ')}. Type it again.`, { stay: true });
+      }
+    }
+
     // What's unsaved, for autosave: each changed part with a hash of how it looked on load.
     function draft() {
       const source = lastFrame?.contentDocument ? lastFrame : frames()[0];
@@ -625,6 +678,8 @@
         document.head.append(style);
       }
       document.documentElement.classList.add('studio-editing');
+      // Made when the site builds (the self-updating contents): not typed in, not saved.
+      document.querySelectorAll('[data-generated]').forEach((element) => { element.contentEditable = 'false'; });
       try { document.execCommand('defaultParagraphSeparator', false, 'p'); document.execCommand('styleWithCSS', false, false); } catch (_) {}
       document.querySelectorAll('details').forEach((details) => {
         if (!details.hasAttribute('data-studio-was-open')) details.setAttribute('data-studio-was-open', details.open ? '1' : '0');
@@ -639,6 +694,7 @@
       });
       bind(frame);
       applyDraft(frame);
+      applyLate(frame);
       markEmptyColumns(document);
       markEmptyCaptions(document);
       // Where undo starts from for each part.
@@ -1151,6 +1207,9 @@
       let anchor = block;
       const figure = anchor.parentElement?.closest('figure');
       if (figure && region.contains(figure) && figure !== region) anchor = figure;
+      // The self-updating contents is one block: what's added goes after it, never inside.
+      const contents = anchor.closest('nav.toc');
+      if (contents && region.contains(contents) && contents !== region) anchor = contents;
       if (anchor.tagName === 'LI' && !/^\s*<li[\s>]/i.test(html)) anchor = anchor.parentElement;
       while (anchor.parentElement && anchor.parentElement !== region && region.contains(anchor.parentElement) && isLayoutBox(anchor.parentElement)) anchor = anchor.parentElement;
       return anchor === region ? block : anchor;
@@ -2368,6 +2427,8 @@
 
     function serialize(region) {
       const clone = region.cloneNode(true);
+      // Made when the site builds, or Studio's own controls: never saved.
+      clone.querySelectorAll('[data-generated], [data-studio-ui], [data-studio-cover]').forEach((element) => element.remove());
       clone.querySelectorAll('figure figure').forEach((inner) => { if (inner.isConnected) inner.parentElement.closest('figure').after(inner); });
       clone.querySelectorAll('figure').forEach((figure) => { if (!figure.querySelector('img, picture, video, svg, iframe, .studio-chip')) figure.remove(); });
       // The clipboard's fragment marks, from text pasted before Studio removed them; comments
@@ -2419,21 +2480,6 @@
       return html;
     }
 
-    // Legacy fields (post bodies, About) save rendered HTML: strip the editing marks only.
-    function cleanLegacy(html) {
-      const holder = document.createElement('div');
-      holder.innerHTML = html;
-      holder.querySelectorAll('.studio-chip').forEach((chip) => chip.replaceWith(...chip.childNodes));
-      holder.querySelectorAll('[data-studio-was-open]').forEach((details) => { if (details.getAttribute('data-studio-was-open') !== '1') details.removeAttribute('open'); });
-      holder.querySelectorAll('*').forEach((element) => {
-        Array.from(element.attributes).forEach((attribute) => { if (attribute.name.startsWith('data-studio-') || attribute.name === 'spellcheck') element.removeAttribute(attribute.name); });
-        if (element.getAttribute('contenteditable') === 'false' || element.getAttribute('contenteditable') === 'true' || element.getAttribute('contenteditable') === 'plaintext-only') element.removeAttribute('contenteditable');
-        Array.from(element.classList).filter((name) => name.startsWith('studio-')).forEach((name) => element.classList.remove(name));
-        if (element.hasAttribute('class') && !element.classList.length) element.removeAttribute('class');
-      });
-      return plainSpaces(holder.innerHTML.split(CARET_SPACER).join('')).replace(/\?studio-v=\d+/g, '');
-    }
-
     // Removes HTML comments under root; with a test, only the ones it accepts.
     function removeComments(root, test = () => true) {
       const walker = root.ownerDocument.createTreeWalker(root, 128);
@@ -2465,6 +2511,20 @@
       return holder.innerHTML;
     }
 
+    // What a save would send: each changed part's HTML and each changed data text.
+    function unsavedEdits() {
+      commit();
+      flushSyncs();
+      const source = lastFrame?.contentDocument ? lastFrame : frames()[0];
+      const regions = [];
+      for (const id of dirtyRegions) {
+        const element = source && regionsWithId(source.contentDocument, id)[0];
+        if (element) regions.push({ id, html: serialize(element) });
+      }
+      const data = Array.from(dataEdits).filter(([original, value]) => original !== value).map(([original, value]) => ({ old: original, new: value }));
+      return { regions, data };
+    }
+
     async function save() {
       commit();
       flushSyncs();
@@ -2478,12 +2538,19 @@
         if (element) regions.push({ id, html: serialize(element) });
       }
       const data = Array.from(dataEdits).filter(([original, value]) => original !== value).map(([original, value]) => ({ old: original, new: value }));
-      if (!regions.length && !data.length) { markSaved(); reset(); return true; }
-      const result = await host.api('/api/wysiwyg/save', { method: 'POST', body: JSON.stringify({ regions, data }) });
+      if (!regions.length && !data.length) { markSaved(); reset(); return []; }
+      const sent = new Map(regions.map(({ id, html }) => [id, html]));
+      const sentData = new Map(data.map((each) => [each.old, each.new]));
+      const result = await host.api('/api/wysiwyg/save', { method: 'POST', body: JSON.stringify({ regions, data, partial: true }) });
+      // Typing goes on while the save runs: what changed since it was sent stays unsaved, and
+      // goes back into the rebuilt page.
+      const late = editsSince(source, sent, sentData);
       markSaved();
       reset();
+      lateEdits = late;
       if (result.note) host.toast(result.note);
-      return true;
+      // Data text that changed elsewhere after the page loaded, so it wasn't saved.
+      return result.skipped || [];
     }
 
     // Clears what's selected and unsaved for a fresh load of the page. Each page's undo
@@ -2506,6 +2573,7 @@
       currentPath = [];
       pendingDraft = null;
       draftNotice = false;
+      lateEdits = null;
       baseHashes.clear();
       host.renderContext({ kind: 'none' });
     }
@@ -2560,7 +2628,7 @@
       const figureClass = gallery ? '' : bcv2 ? ` class="bcv2-figure${portrait ? ' bcv2-figure-tall' : ''}"` : ' class="inline-figure"';
       const ratio = gallery ? ` style="--ar: ${(largest.width / largest.height).toFixed(3)}"` : '';
       const media = isVideoFiles(images) ? videoHtml(images)
-        : `<img src="${images[0].src}" srcset="${srcset}" sizes="${sizes}" width="${largest.width}" height="${largest.height}" alt="Describe the photo" loading="lazy" decoding="async">`;
+        : `<img src="${images[0].src}" srcset="${srcset}" sizes="${sizes}" width="${largest.width}" height="${largest.height}" alt="" loading="lazy" decoding="async">`;
       return `<figure${figureClass}${ratio}>${media}${gallery ? '' : '<figcaption><br></figcaption>'}</figure>`;
     }
 
@@ -2594,7 +2662,7 @@
       if (video !== (image.tagName === 'VIDEO')) {
         const holder = image.ownerDocument.createElement('div');
         holder.innerHTML = video ? videoHtml(images, label || 'Describe the video')
-          : `<img src="${images[0].src}" sizes="${image.closest(ROW) ? ROW_SIZES : COLUMN_SIZES}" alt="${escapeAttribute(label || 'Describe the photo')}" loading="lazy" decoding="async">`;
+          : `<img src="${images[0].src}" sizes="${image.closest(ROW) ? ROW_SIZES : COLUMN_SIZES}" alt="${escapeAttribute(label)}" loading="lazy" decoding="async">`;
         const replacement = holder.firstElementChild;
         image.replaceWith(replacement);
         image = replacement;
@@ -2617,7 +2685,7 @@
     }
 
     return {
-      enable, isDirty, save, reset, act, hoverPath, keyChip, blockAction, restoreSelection, hasSelection, cleanLegacy, insertPhotos, replacePhoto, draft, hash,
+      enable, isDirty, save, unsavedEdits, reset, hasLate: () => Boolean(lateEdits), act, hoverPath, keyChip, blockAction, restoreSelection, hasSelection, insertPhotos, replacePhoto, draft, hash,
       photoBox, applyPhotoFiles,
       insertBlock: (html) => step(() => insertBlock(html)),
       insertInline: (html) => step(() => insertInline(html)),

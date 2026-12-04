@@ -1,0 +1,25 @@
+{#- Discussion under an article or project (posts.json `discussion`, set in Studio's Cover
+    panel): replies picked from X (xReplies.js), LinkedIn comments quoted with their authors'
+    permission, and links to both posts. -#}
+{%- set talk = entry.discussion if entry and entry.discussion else {} %}
+{%- if talk.x or talk.linkedin or talk.replies or talk.quotes %}
+<section class="discussion reading-width" aria-label="Discussion">
+  <h2>Discussion</h2>
+  {%- for url in talk.replies or [] %}
+  {%- set reply = xReplies[url] %}
+  {%- if reply %}
+  <div class="discussion-item discussion-x">{{ reply.html | safe }}</div>
+  {%- endif %}
+  {%- endfor %}
+  {%- for quote in talk.quotes or [] %}
+  <blockquote class="discussion-item discussion-linkedin">
+    <p>{{ quote.text }}</p>
+    <footer>— {{ quote.name }}, on {% if quote.url %}<a href="{{ quote.url }}" rel="noopener">LinkedIn</a>{% else %}LinkedIn{% endif %}</footer>
+  </blockquote>
+  {%- endfor %}
+  <p class="discussion-links">
+    {%- if talk.x %}<a href="{{ talk.x }}" rel="noopener">Reply on X ↗</a>{% endif %}
+    {%- if talk.linkedin %}<a href="{{ talk.linkedin }}" rel="noopener">Comment on LinkedIn ↗</a>{% endif %}
+  </p>
+</section>
+{%- endif %}

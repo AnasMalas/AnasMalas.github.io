@@ -1,0 +1,11 @@
+<div class="note-body reading-width">
+  <p class="post-excerpt">My second PCB Golf submission: Comma AI's debug board folded into a 2999 mm³ tower of single layer flex boards.</p>
+  <h2>What it is</h2>
+  <p>Comma AI's PCB Golf challenge asks for the smallest version of a simplified version of the <a href="https://comma.ai/shop/panda-jungle">panda jungle v2</a>, a debug board that allows Comma AI's developers (including community devs) to simulate a car's harness to debug the Comma self driving devices. These devices are added onto a car like a dashcam and are spliced into a car's harness over a non-standard USB type C port (Comma AI's own standard called <a href="https://github.com/commaai/hardware/blob/master/harness/OBD-C.sch.pdf">OBD-C</a>).</p>
+  <p>Each OBD-C port carries four CAN-FD busses, a USB 2.0 FS link, an SBU link that carries engine ignition and connector orientation information, and a 12 V Vbus line which has an eFuse to enable/disable it, prevent overcurrent, and monitor device current consumption. A micro SD card is present to replay a CAN message log, and an upstream USB 2.0 port is used to control and monitor the four OBD-C ports.</p>
+  <p>Project 7999 is one main flex board and four port flex boards, all single layer, folded into a tower. Each port board carries its own MCU and eFuse, and talks to the main board's MCU over I2C.&nbsp;</p>
+  <h2>Why</h2>
+  <p>Project 9999 won the challenge at 10,345, but it leaned too far into the benefit of the doubt in the rules, and I wasn't happy with its quality. When szykula passed it with 8,886 after the challenge closed, I set out to take the top spot with a design that could actually be built. Project 7999 is version 3; the animation above runs through the iterations, from the first test to the final tower.</p>
+  <p>The KiCad projects and renders are on GitHub alongside the folded STEP files. The full story - from Project 9999 to Project 7999 - is in the article below.</p>
+  
+</div>

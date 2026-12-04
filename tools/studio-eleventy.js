@@ -5,8 +5,18 @@ const path = require('node:path');
 const siteConfig = require('../.eleventy.js');
 const { annotate } = require('./studio-annotate.js');
 
+// Studio's previews build draft pages too (src/posts/posts.11tydata.js), and show their
+// tiles on the Articles and Projects pages, marked as drafts.
+process.env.STUDIO_DRAFTS = '1';
+
 module.exports = function (eleventyConfig) {
-  const result = siteConfig(eleventyConfig);
+  // Files the site copies as they are: Studio serves them from src (fromSource in
+  // tools/studio-server.js), so its builds skip copying them.
+  const addPassthroughCopy = eleventyConfig.addPassthroughCopy;
+  eleventyConfig.addPassthroughCopy = () => eleventyConfig;
+  let result;
+  try { result = siteConfig(eleventyConfig); } finally { eleventyConfig.addPassthroughCopy = addPassthroughCopy; }
+  eleventyConfig.addGlobalData('studioDrafts', true);
   eleventyConfig.addPreprocessor('studio-regions', 'njk,html', function (data, content) {
     const file = path.relative(process.cwd(), path.resolve(this.inputPath)).split(path.sep).join('/');
     if (!file.startsWith('src/') || /\.(xml|json|txt)\.njk$/.test(file)) return undefined;

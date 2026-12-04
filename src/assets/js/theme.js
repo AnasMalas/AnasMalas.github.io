@@ -16,80 +16,16 @@
     themeSelect.addEventListener("change", function () { setTheme(themeSelect.value); });
   }
 
-  function updateDisclosure(article, button, expanded) {
-    article.dataset.open = String(expanded);
-    button.setAttribute("aria-expanded", String(expanded));
-    button.querySelector("[data-disclosure-label]").textContent = expanded
-      ? (button.dataset.collapseLabel || "Collapse article")
-      : (button.dataset.expandLabel || "Expand article");
-    button.querySelector("[data-disclosure-icon]").textContent = expanded ? "−" : "+";
-  }
-
-  document.querySelectorAll("[data-disclosure-button]").forEach(function (button) {
-    button.addEventListener("click", function () {
-      const article = button.closest("[data-disclosure]");
-      const anchor = article.querySelector(".reading-anchor");
-      const expanded = article.dataset.open !== "true";
-      const reference = expanded ? anchor : button;
-      const referenceTop = reference.getBoundingClientRect().top;
-
-      updateDisclosure(article, button, expanded);
-
-      const correction = reference.getBoundingClientRect().top - referenceTop;
-      if (correction) window.scrollBy({ top: correction, left: 0, behavior: "instant" });
-      button.focus({ preventScroll: true });
-    });
-  });
-
-  document.querySelectorAll("[data-disclosure] .post-body").forEach(function (body) {
-    body.addEventListener("click", function (event) {
-      const article = body.closest("[data-disclosure]");
-      if (article.dataset.open === "true" || body.isContentEditable || event.target.closest("a, button, input, select, textarea, [contenteditable='true']")) return;
-      article.querySelector("[data-disclosure-button]")?.click();
-    });
-  });
-
-  function expandHashTarget() {
-    const target = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
-    if (target && target.matches("[data-disclosure]")) {
-      const button = target.querySelector("[data-disclosure-button]");
-      if (button) updateDisclosure(target, button, true);
+  // "More" at the bottom of a page: three of the listed pages, picked at random per visit.
+  document.querySelectorAll("[data-more]").forEach(function (section) {
+    const items = Array.from(section.querySelectorAll(".more-item"));
+    for (let index = items.length - 1; index > 0; index -= 1) {
+      const other = Math.floor(Math.random() * (index + 1));
+      [items[index], items[other]] = [items[other], items[index]];
     }
-  }
-  expandHashTarget();
-  window.addEventListener("hashchange", expandHashTarget);
-
-  document.querySelectorAll("[data-share-button]").forEach(function (button) {
-    button.addEventListener("click", async function () {
-      const label = button.querySelector("[data-share-label]");
-      const url = new URL(button.dataset.shareUrl || location.pathname, location.origin).href;
-      const title = button.dataset.shareTitle || document.title;
-
-      try {
-        if (navigator.share) {
-          await navigator.share({ title: title, url: url });
-          return;
-        }
-        if (navigator.clipboard && window.isSecureContext) {
-          await navigator.clipboard.writeText(url);
-        } else {
-          const temporary = document.createElement("textarea");
-          temporary.value = url;
-          temporary.setAttribute("readonly", "");
-          temporary.style.position = "fixed";
-          temporary.style.opacity = "0";
-          document.body.appendChild(temporary);
-          temporary.select();
-          document.execCommand("copy");
-          temporary.remove();
-        }
-        label.textContent = "Link copied";
-        window.setTimeout(function () { label.textContent = "Share"; }, 1600);
-      } catch (error) {
-        if (error && error.name === "AbortError") return;
-        label.textContent = "Copy failed";
-        window.setTimeout(function () { label.textContent = "Share"; }, 1600);
-      }
+    items.forEach(function (item, index) {
+      item.hidden = index >= 3;
+      item.parentElement.appendChild(item);
     });
   });
 

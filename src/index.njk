@@ -1,19 +1,28 @@
 ---
 layout: layouts/base.njk
-title: Articles — Anas Malas
-description: Electronics, mechanical design, and experiments by Anas Malas.
+title: Anas Malas
+description: Electronics and mechanical engineering by Anas Malas. Circuit boards, power, testing and open source hardware.
 ---
-<p class="site-strip"><span class="shell">Articles imported from my LinkedIn are still rough around the edges. More polish to come.</span></p>
-<header class="page-intro shell">
-  <h1>Articles</h1>
-  <p>Electronics, mechanical design, and experiments.</p>
-</header>
-<div class="reading-layout shell">
-  <section class="article-stream" aria-label="Articles" data-article-stream>
-    {% set postKind = 'Article' %}
-    {% for item in siteContent.articles %}
-      {% include "partials/post-card.njk" %}
-    {% endfor %}
-  </section>
-  {% include "partials/project-sidebar.njk" %}
+{#- The home page: three articles and three projects side by side, on one screen. Which ones
+    is set in Studio (Home page › Slots, posts.json `home`); an empty slot takes the next on
+    its list. Phones get the same six as normal tiles, one under another. -#}
+<div class="home shell">
+  <div class="home-columns">
+    <section class="home-section" aria-label="Articles">
+      <a class="home-section-head" href="/articles/">
+        <span class="post-meta"><span class="post-kind">Articles</span></span>
+        <span class="go">All articles →</span>
+      </a>
+      {%- set list = 'articles' %}
+      {% include "partials/home-picks.njk" %}
+    </section>
+    <section class="home-section" aria-label="Projects and open source">
+      <a class="home-section-head" href="/projects/">
+        <span class="post-meta"><span class="post-kind">Projects and open source</span></span>
+        <span class="go">All projects →</span>
+      </a>
+      {%- set list = 'projects' %}
+      {% include "partials/home-picks.njk" %}
+    </section>
+  </div>
 </div>

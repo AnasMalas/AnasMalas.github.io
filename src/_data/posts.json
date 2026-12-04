@@ -1,0 +1,848 @@
+{
+  "order": {
+    "articles": [
+      "7999",
+      "circuit-protection",
+      "usb-c-tests",
+      "component-keepouts",
+      "return-currents",
+      "gan",
+      "pink-esd",
+      "differential-pairs",
+      "resistor-arrays",
+      "hotel-fridge"
+    ],
+    "projects": [
+      "project-7999",
+      "bcv2",
+      "negotiator",
+      "uninterrupted-usb-pd"
+    ]
+  },
+  "posts": {
+    "7999": {
+      "title": "Winning Comma AI's PCB Golf Contest, Defending the Crown, and giving its secrets away.",
+      "date": "2026-11-29",
+      "url": "/7999/",
+      "summary": "Going in depth on how I miniaturized Project 9999 and Project 7999 to top the leaderboard. Project 7999 is now fully open source!",
+      "image": "/assets/images/posts/7999/7999-compact_hero-960.webp",
+      "alt": "Render of Project 7999: folded flex circuit boards stacked around two USB-C ports, parts on top, and a PROJECT 7999 anasmalas.com/7999 label on the side",
+      "variants": {
+        "dedicated": {
+          "desktop": {
+            "frameAspect": "natural",
+            "cropFill": "blank",
+            "frameRatio": 1,
+            "cropZoom": 1,
+            "cropX": 50,
+            "cropY": 50,
+            "cropColor": "#252525",
+            "layout": "portrait",
+            "photoWidth": 37
+          },
+          "mobile": {
+            "titlePlacement": "fade"
+          }
+        },
+        "shared": {
+          "desktop": {
+            "titlePlacement": "outside",
+            "frameAspect": "natural",
+            "cropFill": "blank",
+            "frameRatio": 1,
+            "cropZoom": 1.062,
+            "cropX": 50,
+            "cropY": 50,
+            "cropColor": "#252525"
+          },
+          "mobile": {
+            "titlePlacement": "outside",
+            "frameAspect": "natural",
+            "cropFill": "blank",
+            "frameRatio": 1,
+            "cropZoom": 1,
+            "cropX": 50,
+            "cropY": 50,
+            "cropColor": "#252525"
+          }
+        },
+        "more": {
+          "desktop": {
+            "frameAspect": "natural",
+            "cropFill": "match",
+            "frameRatio": 1,
+            "cropZoom": 1.191,
+            "cropX": 50,
+            "cropY": 50,
+            "cropColor": "#c5c5c5"
+          }
+        }
+      },
+      "tile": {
+        "separate": true,
+        "image": "/assets/images/posts/7999/7999-share-1200.jpg",
+        "alt": "Render of Project 7999, folded flex circuit boards stacked around USB-C ports, with a PROJECT 7999 anasmalas.com/7999 label"
+      },
+      "share": {
+        "image": "/assets/images/posts/7999/7999-share-1200.jpg",
+        "alt": "Render of Project 7999, folded flex circuit boards stacked around USB-C ports, with a PROJECT 7999 anasmalas.com/7999 label",
+        "width": 1200,
+        "height": 630
+      },
+      "discussion": {
+        "x": "https://x.com/CapacitAnas/status/2127115374500196798",
+        "linkedin": "https://www.linkedin.com/feed/update/urn:li:share:7532881184226271232/"
+      }
+    },
+    "project-7999": {
+      "title": "Project 7999",
+      "date": "2026-11-29",
+      "url": "/projects/7999/",
+      "summary": "My second PCB Golf competition submission, 2999 mm³ and single layer copper across five flex PCBs. Intended to work like Comma AI's Panda Jungle v2's debug board, it contains four CAN FD buses, two USB hubs, and manages 12 V 12 A which is divided between the four OBD-C (non-standard USB-C) ports, each with an eFuse that provides OCP, load enable, and current monitoring.",
+      "image": "/assets/images/posts/7999/7999-tower_p3_studio_motion_24fps_12p5s-680.webp",
+      "video": "/assets/images/posts/7999/7999-tower_p3_studio_motion_24fps_12p5s-680.mp4",
+      "alt": "Animation of the Project 7999 tower, from the first test version to the final one",
+      "variants": {
+        "dedicated": {
+          "desktop": {
+            "layout": "portrait",
+            "photoWidth": 40
+          }
+        },
+        "more": {
+          "desktop": {
+            "cropFill": "match",
+            "cropZoom": 1.2,
+            "cropX": 50,
+            "cropY": 0,
+            "cropColor": "#e7e8dc"
+          }
+        },
+        "share": {
+          "desktop": {
+            "cropFill": "match",
+            "cropZoom": 1.2,
+            "cropX": 50,
+            "cropY": 0,
+            "cropColor": "#e7e8dc"
+          }
+        }
+      },
+      "tile": {
+        "separate": false,
+        "photoWidth": 40
+      },
+      "repo": "https://github.com/AnasMalas/project-7999",
+      "subtiles": [
+        {
+          "post": "7999",
+          "text": "Going in depth on how I miniaturized Project 9999 and Project 7999 to top the leaderboard."
+        },
+        {
+          "post": "project-7999-github"
+        }
+      ],
+      "discussion": {
+        "x": "https://x.com/CapacitAnas/status/2127115374500196798",
+        "linkedin": "https://www.linkedin.com/feed/update/urn:li:share:7532881184226271232/"
+      },
+      "share": {
+        "preview": "/assets/images/posts/project-7999/project-7999-link-preview.jpg"
+      },
+      "kind": "Project"
+    },
+    "project-7999-github": {
+      "title": "Project 7999 on GitHub",
+      "date": "2026-11-29",
+      "url": "https://github.com/AnasMalas/project-7999",
+      "page": "link",
+      "parent": "project-7999",
+      "summary": "Full KiCad files for both the main and port flex boards, Blender renders, and final folded STEP models.",
+      "image": "/assets/images/posts/7999/7999-image-13-1400.webp",
+      "alt": "",
+      "variants": {
+        "share": {
+          "desktop": {
+            "frameAspect": "natural",
+            "cropFill": "match",
+            "frameRatio": 1,
+            "cropZoom": 1,
+            "cropX": 50,
+            "cropY": 50,
+            "cropColor": "#001023"
+          }
+        }
+      },
+      "repo": "https://github.com/AnasMalas/project-7999",
+      "share": {
+        "preview": "/assets/images/posts/project-7999-github/project-7999-github-link-preview.jpg"
+      }
+    },
+    "component-keepouts": {
+      "title": "Two reasons you should remove copper, silk, and soldermask from under most of your components.",
+      "date": "2024-11-02",
+      "url": "/articles/component-keepouts/",
+      "summary": "During PCB West 2024, two talks gave me reasons to remove those, especially from under leadless packages like MLCC capacitors and QFNs. One is to keep your signal's path unimpeded, the other is to ensure the long term reliability of your PCB.",
+      "image": "/assets/images/posts/component-keepouts/component-keepouts-fig1-1194.webp",
+      "alt": "",
+      "variants": {
+        "more": {
+          "desktop": {
+            "cropFill": "match",
+            "cropZoom": 1,
+            "cropX": 50,
+            "cropY": 0,
+            "cropColor": "#ffffff"
+          }
+        },
+        "share": {
+          "desktop": {
+            "cropFill": "blank",
+            "cropZoom": 1.008,
+            "cropX": 50,
+            "cropY": 50
+          }
+        }
+      },
+      "share": {
+        "preview": "/assets/images/posts/component-keepouts/component-keepouts-link-preview.jpg"
+      },
+      "discussion": {
+        "linkedin": "https://www.linkedin.com/feed/update/urn:li:activity:7258385631699976192/"
+      }
+    },
+    "usb-c-tests": {
+      "title": "Durability testing the board-edge USB-C connector",
+      "date": "2025-10-29",
+      "url": "/articles/usb-c-tests/",
+      "summary": "The data is now here! 100+ mating cycles later, I have included microscope photos, thermal tests, and measured how much force it takes to break this connector.",
+      "image": "/assets/images/posts/usb-c-tests/01-thermal-test.jpg",
+      "alt": "Thermal test of the PCB edge USB-C connector",
+      "variants": {
+        "dedicated": {
+          "desktop": {
+            "titlePlacement": "outside",
+            "frameAspect": "natural",
+            "cropFill": "blank",
+            "frameRatio": 1,
+            "cropZoom": 1,
+            "cropX": 50,
+            "cropY": 50,
+            "cropColor": "#252525",
+            "layout": "portrait",
+            "photoWidth": 33
+          },
+          "mobile": {
+            "titlePlacement": "fade",
+            "frameAspect": "free",
+            "cropFill": "match",
+            "frameRatio": 1.72,
+            "cropZoom": 2.39,
+            "cropX": 0,
+            "cropY": 26.1,
+            "cropColor": "#4808a4"
+          }
+        },
+        "shared": {
+          "desktop": {
+            "titlePlacement": "outside",
+            "frameAspect": "wide",
+            "cropFill": "blank",
+            "frameRatio": 1,
+            "cropZoom": 2.46,
+            "cropX": 0,
+            "cropY": 25.7,
+            "cropColor": "#702972"
+          },
+          "mobile": {
+            "titlePlacement": "outside",
+            "frameAspect": "free",
+            "cropFill": "match",
+            "frameRatio": 1.74,
+            "cropZoom": 2.423,
+            "cropX": 0,
+            "cropY": 25.1,
+            "cropColor": "#4808a4"
+          }
+        },
+        "more": {
+          "desktop": {
+            "frameAspect": "natural",
+            "cropFill": "blank",
+            "frameRatio": 1,
+            "cropZoom": 2.223,
+            "cropX": 0,
+            "cropY": 26.6,
+            "cropColor": "#252525"
+          }
+        },
+        "share": {
+          "desktop": {
+            "frameAspect": "natural",
+            "cropFill": "blank",
+            "frameRatio": 1,
+            "cropZoom": 2.625,
+            "cropX": 0,
+            "cropY": 29.6,
+            "cropColor": "#252525"
+          }
+        }
+      },
+      "repo": "https://github.com/AnasMalas/pcb-edge-usb-c",
+      "tile": {
+        "separate": true
+      },
+      "share": {
+        "preview": "/assets/images/posts/usb-c-tests/usb-c-tests-link-preview.jpg"
+      },
+      "discussion": {
+        "x": "https://x.com/CapacitAnas/status/1983384918140039457",
+        "linkedin": "https://www.linkedin.com/posts/anasmalas_compromises-and-trade-offs-are-an-important-activity-7389150556499554304-N_r_"
+      }
+    },
+    "circuit-protection": {
+      "title": "Circuit protection: Choose wisely.",
+      "date": "2026-05-09",
+      "url": "/articles/circuit-protection/",
+      "summary": "Applications differ in needs. For some, reverse polarity is a must, but reverse current protection would cause the system to fail. Having one is not a guarantee of the other, here is an overview of protection circuits.",
+      "image": "/assets/images/posts/circuit-protection/circuit-protection-figure-1-1400.webp",
+      "alt": "",
+      "variants": {
+        "shared": {
+          "desktop": {
+            "titlePlacement": "outside"
+          }
+        },
+        "more": {
+          "desktop": {
+            "cropFill": "match",
+            "cropZoom": 1,
+            "cropX": 50,
+            "cropY": 50,
+            "cropColor": "#f9f9f9"
+          }
+        },
+        "share": {
+          "desktop": {
+            "cropFill": "blank",
+            "cropZoom": 1.008,
+            "cropX": 50,
+            "cropY": 50
+          }
+        }
+      },
+      "share": {
+        "preview": "/assets/images/posts/circuit-protection/circuit-protection-link-preview.jpg"
+      },
+      "discussion": {
+        "x": "https://x.com/CapacitAnas/status/2053330842978808098",
+        "linkedin": "https://www.linkedin.com/posts/anasmalas_lets-go-on-a-journey-and-look-at-different-activity-7458816725103521792-_Bdd"
+      }
+    },
+    "return-currents": {
+      "title": "Remember when you didn't need to care about return currents? I don't, I was born after!",
+      "date": "2022-11-13",
+      "url": "/articles/return-currents/",
+      "summary": "Integrated circuits keep getting smaller in node and faster in rise and fall times, so it is increasingly important to design circuit boards correctly. What worked before will not work today.",
+      "image": "/assets/images/posts/return-currents/01-cover.jpg",
+      "alt": "Circuit board cross section with return-current guidance",
+      "variants": {
+        "dedicated": {
+          "desktop": {
+            "frameAspect": "wide",
+            "cropFill": "blank",
+            "cropZoom": 1.156,
+            "cropX": 50,
+            "cropY": 80
+          },
+          "mobile": {
+            "titlePlacement": "outside"
+          }
+        },
+        "more": {
+          "desktop": {
+            "cropFill": "blank",
+            "cropZoom": 1.04,
+            "cropX": 50,
+            "cropY": 100
+          }
+        },
+        "share": {
+          "desktop": {
+            "frameAspect": "natural",
+            "cropFill": "blank",
+            "frameRatio": 1,
+            "cropZoom": 1.238,
+            "cropX": 50,
+            "cropY": 81.4,
+            "cropColor": "#252525"
+          }
+        }
+      },
+      "share": {
+        "preview": "/assets/images/posts/return-currents/return-currents-link-preview.jpg"
+      },
+      "discussion": {
+        "linkedin": "https://www.linkedin.com/feed/update/urn:li:activity:6997511010337099776/"
+      }
+    },
+    "gan": {
+      "title": "GaN is making everything around us smaller, how? Will it replace silicon?",
+      "date": "2022-11-07",
+      "url": "/articles/gan/",
+      "summary": "Taking the power electronics world by storm, GaN has lower switching losses and can be run faster. Let's explore how what a GaN FET is, how it works, and what it can do.",
+      "image": "/assets/images/posts/gan/01-gan-power-converter.jpg",
+      "alt": "A small 1 kW GaN power converter shown beside its power-density claim",
+      "variants": {
+        "dedicated": {
+          "desktop": {
+            "frameAspect": "natural",
+            "cropFill": "blank",
+            "frameRatio": 1.3,
+            "cropZoom": 0.942,
+            "cropX": 50,
+            "cropY": 40,
+            "cropColor": "#252525",
+            "layout": "portrait",
+            "photoWidth": 36
+          },
+          "mobile": {
+            "titlePlacement": "outside"
+          }
+        },
+        "more": {
+          "desktop": {
+            "frameAspect": "natural",
+            "cropFill": "match",
+            "frameRatio": 1,
+            "cropZoom": 1,
+            "cropX": 50,
+            "cropY": 40,
+            "cropColor": "#047293"
+          }
+        },
+        "share": {
+          "desktop": {
+            "frameAspect": "natural",
+            "cropFill": "match",
+            "frameRatio": 1,
+            "cropZoom": 1,
+            "cropX": 50,
+            "cropY": 40,
+            "cropColor": "#1889a9"
+          }
+        }
+      },
+      "share": {
+        "preview": "/assets/images/posts/gan/gan-link-preview.jpg"
+      },
+      "discussion": {
+        "linkedin": "https://www.linkedin.com/feed/update/urn:li:activity:6995303105990942720/"
+      }
+    },
+    "pink-esd": {
+      "title": "The creation of the pink ESD bags and the very different role that different ESD bags fill - an exceptional 80 minute presentation from the early 80's.",
+      "date": "2022-11-03",
+      "url": "/articles/pink-esd/",
+      "summary": "If you work in electronics, you probably know what Electrostatic Discharge (ESD) is. I thought I understood it, but this highly entertaining presentation (recorded 20 years before I was born) made me realize that I didnt know ESD all that well. This lecture is both entertaining and highly educational.",
+      "image": "/assets/images/posts/pink-esd/01-pink-esd-presentation.jpg",
+      "alt": "Presentation image about pink ESD protective bags",
+      "variants": {
+        "dedicated": {
+          "desktop": {
+            "titlePlacement": "outside",
+            "frameAspect": "wide",
+            "cropFill": "blank",
+            "cropZoom": 1.42,
+            "cropX": 50,
+            "cropY": 28
+          },
+          "mobile": {
+            "titlePlacement": "outside",
+            "frameAspect": "free",
+            "cropFill": "blank",
+            "frameRatio": 1.93,
+            "cropZoom": 1.448,
+            "cropX": 66.4,
+            "cropY": 5.6,
+            "cropColor": "#252525"
+          }
+        },
+        "more": {
+          "desktop": {
+            "cropFill": "blank",
+            "cropZoom": 1.28,
+            "cropX": 50,
+            "cropY": 28
+          }
+        },
+        "share": {
+          "desktop": {
+            "cropFill": "blank",
+            "cropZoom": 1.52,
+            "cropX": 50,
+            "cropY": 25
+          }
+        }
+      },
+      "share": {
+        "preview": "/assets/images/posts/pink-esd/pink-esd-link-preview.jpg"
+      },
+      "discussion": {
+        "linkedin": "https://www.linkedin.com/feed/update/urn:li:activity:6993902327266992128/"
+      }
+    },
+    "differential-pairs": {
+      "title": "Three totally normal differential pairs.",
+      "date": "2022-10-29",
+      "url": "/articles/differential-pairs/",
+      "summary": "All three will work identically in a low noise environment. But how so? Let's explore what makes a differential pair a differential pair, why length matching is not the right way to reduce skew when signals cross layers, and why you will never have zero skew on an FR4 PCB.",
+      "image": "/assets/images/posts/differential-pairs/01-differential-pairs.jpg",
+      "alt": "Differential-pair routing examples on a PCB",
+      "variants": {
+        "dedicated": {
+          "desktop": {
+            "frameAspect": "wide",
+            "cropFill": "match",
+            "cropZoom": 1,
+            "cropX": 50,
+            "cropY": 50,
+            "cropColor": "#000000"
+          },
+          "mobile": {
+            "frameAspect": "free",
+            "cropFill": "blank",
+            "frameRatio": 1.47,
+            "cropZoom": 1.188,
+            "cropX": 50,
+            "cropY": 0,
+            "cropColor": "#252525"
+          }
+        },
+        "more": {
+          "desktop": {
+            "cropFill": "match",
+            "cropZoom": 1,
+            "cropX": 50,
+            "cropY": 50,
+            "cropColor": "#000000"
+          }
+        },
+        "share": {
+          "desktop": {
+            "cropFill": "match",
+            "cropZoom": 1,
+            "cropX": 50,
+            "cropY": 50,
+            "cropColor": "#000000"
+          }
+        }
+      },
+      "share": {
+        "preview": "/assets/images/posts/differential-pairs/differential-pairs-link-preview.jpg"
+      },
+      "discussion": {
+        "linkedin": "https://www.linkedin.com/posts/anasmalas_picture-this-you-ask-an-electronics-engineer-activity-6992054289644834816-qmMR"
+      }
+    },
+    "resistor-arrays": {
+      "title": "Can the cheapest component on a circuit board be made cheaper?",
+      "date": "2022-10-23",
+      "url": "/articles/resistor-arrays/",
+      "summary": "Are resistor arrays and multi-part packages right for you?",
+      "image": "/assets/images/posts/resistor-arrays/01-ram-resistor-arrays.jpg",
+      "alt": "Close comparison of individual resistors and a four-resistor array",
+      "variants": {
+        "dedicated": {
+          "desktop": {
+            "titlePlacement": "fade",
+            "frameAspect": "wide",
+            "cropFill": "blank",
+            "cropZoom": 1.024,
+            "cropX": 50,
+            "cropY": 50
+          },
+          "mobile": {
+            "titlePlacement": "fade",
+            "frameAspect": "free",
+            "cropFill": "match",
+            "frameRatio": 1.19,
+            "cropZoom": 1,
+            "cropX": 50,
+            "cropY": 0,
+            "cropColor": "#198bc8"
+          }
+        },
+        "shared": {
+          "desktop": {
+            "titlePlacement": "outside",
+            "frameAspect": "wide",
+            "cropFill": "blank",
+            "frameRatio": 1,
+            "cropZoom": 1.024,
+            "cropX": 50,
+            "cropY": 50,
+            "cropColor": "#252525"
+          },
+          "mobile": {
+            "titlePlacement": "outside",
+            "frameAspect": "natural",
+            "cropFill": "match",
+            "frameRatio": 1.19,
+            "cropZoom": 1,
+            "cropX": 50,
+            "cropY": 0,
+            "cropColor": "#198bc8"
+          }
+        },
+        "more": {
+          "desktop": {
+            "cropFill": "blank",
+            "cropZoom": 1.085,
+            "cropX": 50,
+            "cropY": 50
+          }
+        },
+        "share": {
+          "desktop": {
+            "cropFill": "blank",
+            "cropZoom": 1.098,
+            "cropX": 50,
+            "cropY": 50
+          }
+        }
+      },
+      "share": {
+        "preview": "/assets/images/posts/resistor-arrays/resistor-arrays-link-preview.jpg"
+      },
+      "discussion": {
+        "linkedin": "https://www.linkedin.com/feed/update/urn:li:activity:6989957912437637120/"
+      },
+      "tile": {
+        "separate": true
+      }
+    },
+    "hotel-fridge": {
+      "title": "I took apart my hotel's fridge, fixed the flickering light, and discovered a connector series that I now have an unreasonable amount of love for.",
+      "date": "2022-09-16",
+      "url": "/articles/hotel-fridge/",
+      "summary": "I could've called reception, but where's the fun in that? Instead I took apart the light assembly to try to see what the issue is and learned about the RAST 2.5 IDC card edge wire to board connector.",
+      "image": "/assets/images/posts/hotel-fridge/01-ir-door-sensor.jpg",
+      "alt": "Infrared LED and receiver used to detect whether the mini-fridge door is closed",
+      "variants": {
+        "dedicated": {
+          "desktop": {
+            "titlePlacement": "outside",
+            "frameAspect": "natural",
+            "cropFill": "blank",
+            "frameRatio": 1.41,
+            "cropZoom": 1,
+            "cropX": 14,
+            "cropY": 45.1,
+            "cropColor": "#50362b"
+          }
+        },
+        "more": {
+          "desktop": {
+            "frameAspect": "natural",
+            "cropFill": "blank",
+            "frameRatio": 1,
+            "cropZoom": 1.6,
+            "cropX": 50,
+            "cropY": 28.1,
+            "cropColor": "#252525"
+          }
+        },
+        "share": {
+          "desktop": {
+            "frameAspect": "natural",
+            "cropFill": "blank",
+            "frameRatio": 1,
+            "cropZoom": 1.905,
+            "cropX": 50,
+            "cropY": 32.3,
+            "cropColor": "#252525"
+          }
+        }
+      },
+      "share": {
+        "preview": "/assets/images/posts/hotel-fridge/hotel-fridge-link-preview.jpg"
+      },
+      "discussion": {
+        "linkedin": "https://www.linkedin.com/posts/anasmalas_electronics-costreduction-bomoptimization-activity-6976462523403264000-Qjrd"
+      }
+    },
+    "bcv2": {
+      "title": "The Negotiator II",
+      "date": "2026-09-29",
+      "url": "/bcv2/",
+      "summary": "My second PCB business card. Acts as a front-end to turn any ordinary USB-C charger into a lab power supply - wherever you are. Supports 5-48 V 5 A, in 0.1 mV increments with PPS and AVS capable USB chargers. Not sure what your charger is capable of? The source capabilities and mode bars tells you at a glance.",
+      "image": "/assets/images/posts/bcv2/bcv2-narrow-1400.webp",
+      "alt": "The Negotiator II on a power bank outdoors, its capability bar and voltage, current and power displays lit",
+      "variants": {
+        "dedicated": {
+          "desktop": {
+            "frameAspect": "wide",
+            "cropFill": "blank",
+            "frameRatio": 1,
+            "cropZoom": 1.199,
+            "cropX": 42.4,
+            "cropY": 41.4,
+            "cropColor": "#252525"
+          }
+        },
+        "more": {
+          "desktop": {
+            "cropFill": "blank",
+            "cropZoom": 1.194,
+            "cropX": 50,
+            "cropY": 42
+          }
+        },
+        "share": {
+          "desktop": {
+            "cropFill": "blank",
+            "cropZoom": 1.421,
+            "cropX": 50,
+            "cropY": 38
+          }
+        }
+      },
+      "page": "own",
+      "subtiles": [
+        {
+          "post": "usb-c-edge"
+        }
+      ],
+      "share": {
+        "preview": "/assets/images/posts/bcv2/bcv2-link-preview.jpg"
+      }
+    },
+    "negotiator": {
+      "title": "The Negotiator",
+      "date": "2025-09-26",
+      "url": "/projects/negotiator/",
+      "summary": "My first PCB business card. Acts as a front-end to turn any ordinary USB-C charger into a lab power supply - wherever you are. Supports 5, 9, 12, 20, and 28 V fixed PDOs. 1.6 mm thick, components included!",
+      "image": "/assets/images/posts/negotiator/01-card-front.jpg",
+      "alt": "PCB contact card made for PCB West",
+      "variants": {
+        "more": {
+          "desktop": {
+            "cropFill": "blank",
+            "cropZoom": 1.101,
+            "cropX": 50,
+            "cropY": 50
+          }
+        },
+        "share": {
+          "desktop": {
+            "cropFill": "blank",
+            "cropZoom": 1.081,
+            "cropX": 50,
+            "cropY": 50
+          }
+        }
+      },
+      "subtiles": [
+        {
+          "post": "usb-c-edge"
+        }
+      ],
+      "share": {
+        "preview": "/assets/images/posts/negotiator/negotiator-link-preview.jpg"
+      },
+      "discussion": {
+        "x": "https://x.com/CapacitAnas/status/1971456888907993438",
+        "linkedin": "https://www.linkedin.com/posts/anasmalas_its-almost-time-im-very-excited-to-be-activity-7377190388052332545-6JOr"
+      }
+    },
+    "usb-c-edge": {
+      "title": "PCB Edge USB C connector",
+      "date": "2025-10-25",
+      "url": "https://github.com/AnasMalas/pcb-edge-usb-c",
+      "page": "link",
+      "parent": "negotiator",
+      "summary": "KiCad and EasyEDA footprints in 10, 14 and 24 pin versions. Full testing a durability data included, from mating cycles to thermals to breaking it off.",
+      "image": "/assets/images/posts/usb-c-edge/01-pcb-type-c.jpg",
+      "alt": "PCB edge USB-C connector test board",
+      "variants": {
+        "share": {
+          "desktop": {
+            "cropZoom": 1.099,
+            "cropX": 40,
+            "cropY": 50,
+            "cropFill": "blank"
+          }
+        }
+      },
+      "share": {
+        "preview": "/assets/images/posts/usb-c-edge/usb-c-edge-link-preview.jpg"
+      },
+      "repo": "https://github.com/AnasMalas/pcb-edge-usb-c"
+    },
+    "uninterrupted-usb-pd": {
+      "title": "USB PD Nexus",
+      "date": "2024-07-01",
+      "url": "/open-source/uninterrupted-usb-pd/",
+      "summary": "The power of USB-PD, now uninterrupted!",
+      "image": "/assets/images/posts/uninterrupted-usb-pd/uninterrupted-usb-pd-coverphoto-1400.webp",
+      "alt": "",
+      "variants": {
+        "dedicated": {
+          "desktop": {
+            "titlePlacement": "outside",
+            "frameAspect": "wide",
+            "cropFill": "blank",
+            "frameRatio": 1,
+            "cropZoom": 1.062,
+            "cropX": 69.6,
+            "cropY": 100,
+            "cropColor": "#ffffff"
+          }
+        },
+        "more": {
+          "desktop": {
+            "frameAspect": "natural",
+            "cropFill": "blank",
+            "frameRatio": 1,
+            "cropZoom": 1,
+            "cropX": 50,
+            "cropY": 50,
+            "cropColor": "#ffffff"
+          }
+        },
+        "share": {
+          "desktop": {
+            "frameAspect": "natural",
+            "cropFill": "match",
+            "frameRatio": 1,
+            "cropZoom": 1,
+            "cropX": 50,
+            "cropY": 50,
+            "cropColor": "#275451"
+          }
+        }
+      },
+      "repo": "https://github.com/tiiuae/tii-nexus-usb-pd",
+      "share": {
+        "preview": "/assets/images/posts/uninterrupted-usb-pd/uninterrupted-usb-pd-link-preview.jpg"
+      },
+      "discussion": {
+        "linkedin": "https://www.linkedin.com/feed/update/urn:li:activity:7213491353291223040/"
+      }
+    },
+    "business-card-competition": {
+      "title": "Its time for a PCB business card competition! Make an exciting and useful business card, submit it to Zac by Feb 15 (or better yet, manufacturer it by then), and may the best business card win!",
+      "date": "2025-12-31",
+      "url": "/projects/business-card-competition/",
+      "summary": "Here's my business card, feel free to use it and other examples online for inspiration - but the more creative and unique your card is, the better!",
+      "image": "",
+      "alt": "",
+      "variants": {},
+      "draft": true,
+      "discussion": {
+        "linkedin": "https://www.linkedin.com/feed/update/urn:li:activity:7411940505871089664/"
+      }
+    }
+  }
+}

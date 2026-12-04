@@ -1,0 +1,19 @@
+{#- Three other pages at the bottom of a page. Every candidate is in the page; theme.js
+    shows three at random for each visit (the first three without scripts). A list page sets
+    `moreFrom` to the other list. -#}
+{%- set candidates = posts | moreCandidates(page.url, moreFrom) -%}
+{%- if candidates.length %}
+<section class="more shell" aria-labelledby="more-title" data-more>
+  <h2 id="more-title">More</h2>
+  <div class="more-grid">
+    {%- for item in candidates %}
+    {%- set view = item.entry | moreView %}
+    <a class="more-item{% if view.crop %} more-crop{% if view.cropFill == 'match' %} more-match{% endif %}{% endif %}" href="{{ item.entry.url }}"{% if view.crop %} style="{{ view | cropStyle('more') }}"{% endif %}{% if loop.index > 3 %} hidden{% endif %}>
+      <span class="more-photo">{% if item.photo %}<img src="{{ item.photo }}" alt="" loading="lazy" decoding="async">{% endif %}</span>
+      <span class="post-meta"><span class="post-kind">{{ item.kind }}</span>{% if item.entry.date %}<time datetime="{{ item.entry.date }}">{{ item.entry.date | readableDate }}</time>{% endif %}</span>
+      <span class="more-title">{{ item.title }}</span>
+    </a>
+    {%- endfor %}
+  </div>
+</section>
+{%- endif %}

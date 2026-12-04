@@ -1,0 +1,11 @@
+---
+layout: layouts/base.njk
+more: true
+---
+{% set slug = post %}
+{% set entry = posts.posts[post] %}
+<article class="article-page" id="{{ post }}">
+  {% include "partials/cover.njk" %}
+  {{ content | safe }}
+  {% include "partials/discussion.njk" %}
+</article>

@@ -3,17 +3,19 @@ layout: layouts/base.njk
 title: The Negotiator II · Anas Malas
 description: The Negotiator II, my USB PD 3.1 business card power supply. What it is, how I made it, and how to use it.
 permalink: /bcv2/
+more: true
 shareImage: /assets/images/posts/bcv2/bcv2-share-1200.jpg
+shareImageWidth: 1200
+shareImageHeight: 630
 shareImageAlt: The Negotiator II on a power bank on a tree stump in a Japanese garden, its displays lit, a stone lantern and a red maple behind it
 ---
-{% set studioPage = studioContent.pages.bcv2 %}
 {% set img = "/assets/images/posts/bcv2/bcv2-" %}
 {% macro key(label) %}<span class="bcv2-key">{{ label }}</span>{% endmacro %}
 {% macro silk(label) %}<span class="bcv2-silk">{{ label }}</span>{% endmacro %}
 {% macro morse(code) %}<span class="bcv2-morse-code" aria-hidden="true">{% for element in code | list %}{% if element == "." %}<i></i>{% else %}<b></b>{% endif %}{% endfor %}</span>{% endmacro %}
 <article class="note-page bcv2-guide">
   <header class="note-hero shell reading-width">
-    <h1 class="note-title">{{ studioPage.title if studioPage and studioPage.title else 'The Negotiator II' }}</h1>
+    <h1 class="note-title">The Negotiator II</h1>
     <p class="note-dek">Up to 48V 5A wherever you are. At 2 mm thick, it is made to fit easily into your wallet.</p>
   </header>
 
@@ -49,9 +51,6 @@ shareImageAlt: The Negotiator II on a power bank on a tree stump in a Japanese g
   </figure>
 
   <div class="note-body reading-width">
-  {% if studioPage and studioPage.bodyHtml %}
-    {{ studioPage.bodyHtml | safe }}
-  {% else %}
     <details class="bcv2-section" id="about" open>
       <summary>
         <span class="bcv2-section-title">About The Negotiator II</span>
@@ -170,11 +169,11 @@ shareImageAlt: The Negotiator II on a power bank on a tree stump in a Japanese g
             crc = ((crc &lt;&lt; 1) ^ 0x07) &amp; 0xFF if crc &amp; 0x80 else (crc &lt;&lt; 1) &amp; 0xFF
     return crc
 
-def frame(kind, seq, payload=b""):
+  def frame(kind, seq, payload=b""):
     body = bytes([1, kind, seq, len(payload)]) + payload
     return b"PD" + body + bytes([crc8(body)])
 
-frame(0x01, 1)  # ask for device info: 50 44 01 01 01 00 68</code></pre>
+  frame(0x01, 1)  # ask for device info: 50 44 01 01 01 00 68</code></pre>
 
         <h4>Commands</h4>
         <div class="bcv2-table">
@@ -250,16 +249,16 @@ frame(0x01, 1)  # ask for device info: 50 44 01 01 01 00 68</code></pre>
         <h4>The Python script</h4>
         <p><a href="/bcv2/bcv2.py" download>bcv2.py</a> needs Python 3.8 or later and pyserial (<code>pip install pyserial</code>), and finds the card on its own.</p>
         <pre><code>python bcv2.py                      # card info, charger offers, then live readings
-python bcv2.py watch --csv log.csv  # the same, saving every reading like the console's CSV
-python bcv2.py request 9            # 9V, the card picks the supply
-python bcv2.py request 12.34 2.5 --supply pps
-python bcv2.py load on
-python bcv2.py epr on
-python bcv2.py blackbox</code></pre>
+  python bcv2.py watch --csv log.csv  # the same, saving every reading like the console's CSV
+  python bcv2.py request 9            # 9V, the card picks the supply
+  python bcv2.py request 12.34 2.5 --supply pps
+  python bcv2.py load on
+  python bcv2.py epr on
+  python bcv2.py blackbox</code></pre>
         <p>Or use it from your own script:</p>
         <pre><code>from bcv2 import Card
 
-with Card() as card:
+  with Card() as card:
     card.request(15)
     card.load(True)
     for reading in card.readings(seconds=10):
@@ -364,7 +363,6 @@ with Card() as card:
     </section>
 
     <p class="bcv2-signoff">Have fun with it, and tag me when you make use of it for something cool! :)</p>
-  {% endif %}
   </div>
 </article>
 <script>

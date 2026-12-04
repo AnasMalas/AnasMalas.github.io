@@ -13,15 +13,11 @@ permalink: /notes/
 </section>
 
 <section class="archive-list shell">
-  {% for item in linkedin.articles %}
-  {% set media = presentation[item.slug] %}
-  {% set post = item | readingPost %}
+  {% for slug in posts.order.articles %}{% set entry = posts.posts[slug] %}{% if not entry.draft %}
   <article class="archive-row">
-    <div class="archive-meta"><span class="post-kind">Article</span>{% if media.date %}<time datetime="{{ media.date }}">{{ media.date | readableDate }}</time>{% endif %}</div>
-    <div>{% if item.title %}<h2><a href="/#{{ item.slug }}">{{ item.title }}</a></h2>{% endif %}<p class="note-excerpt">{{ item.paragraphs[0] }}</p></div>
-    <a class="arrow-link" href="/#{{ item.slug }}" aria-label="Read {{ post.lead }}">↗</a>
+    <div class="archive-meta"><span class="post-kind">Article</span>{% if entry.date %}<time datetime="{{ entry.date }}">{{ entry.date | readableDate }}</time>{% endif %}</div>
+    <div><h2><a href="{{ entry.url }}">{{ entry.title }}</a></h2>{% if entry.summary %}<p class="note-excerpt">{{ entry.summary }}</p>{% endif %}</div>
+    <a class="arrow-link" href="{{ entry.url }}" aria-label="Read {{ entry.title }}">↗</a>
   </article>
-  {% else %}
-  <p class="empty-state">No notes published yet.</p>
-  {% endfor %}
+  {% endif %}{% endfor %}
 </section>

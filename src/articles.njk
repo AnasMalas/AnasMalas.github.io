@@ -1,0 +1,19 @@
+---
+layout: layouts/base.njk
+title: Articles — Anas Malas
+permalink: /articles/
+description: Electronics, mechanical design, and experiments by Anas Malas.
+more: true
+moreFrom: projects
+---
+<header class="page-intro shell">
+  <h1>Articles</h1>
+</header>
+<section class="tile-stream" aria-label="Articles" data-tile-list="articles">
+  {%- set list = 'articles' %}
+  {%- for slug in posts.order.articles %}
+  {%- if not posts.posts[slug].draft or studioDrafts %}
+  {% include "partials/tile.njk" %}
+  {%- endif %}
+  {%- endfor %}
+</section>

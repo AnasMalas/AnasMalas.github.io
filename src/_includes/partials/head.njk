@@ -1,6 +1,6 @@
 {% set pageTitle = title or site.title %}
 {% set pageDescription = description or site.description %}
-{% set canonical = site.url + page.url %}
+{% set canonical = site.url + (page.url or "") %}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="{{ pageDescription }}">
@@ -14,13 +14,15 @@
 <meta property="og:url" content="{{ canonical }}">
 <meta property="og:site_name" content="{{ site.name }}">
 <meta name="twitter:card" content="summary_large_image">
-{# Link previews (X, LinkedIn, chat apps) need an absolute image URL. A page
-   sets shareImage (a 1200x630 JPEG under /assets) and shareImageAlt. #}
+{# Link previews (X, LinkedIn, chat apps) need an absolute image URL. A page sets
+   shareImage (under /assets) and shareImageAlt, and shareImageWidth and
+   shareImageHeight when the image was made for previews (1200x630). #}
 {% if shareImage %}
 <meta property="og:image" content="{{ site.url + shareImage }}">
-<meta property="og:image:type" content="image/jpeg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
+{% if shareImageWidth and shareImageHeight %}
+<meta property="og:image:width" content="{{ shareImageWidth }}">
+<meta property="og:image:height" content="{{ shareImageHeight }}">
+{% endif %}
 <meta property="og:image:alt" content="{{ shareImageAlt }}">
 <meta name="twitter:image" content="{{ site.url + shareImage }}">
 <meta name="twitter:image:alt" content="{{ shareImageAlt }}">
