@@ -249,3 +249,26 @@
     summary.textContent = "Search is temporarily unavailable. Please try again.";
   });
 }());
+
+// Whatever a link adds after a page's address (?utm_source=chatgpt.com) is counted by asking
+// for /tag/<page>~/<what was added>. That address doesn't exist, so it costs only a 404, and
+// Cloudflare's request log keeps its path: the analytics archive saves it every day, with no
+// Worker involved. Click IDs (fbclid, gclid and the like) and email addresses become *. Once
+// per page and tag per tab.
+(function () {
+  if (!location.search) return;
+  const hidden = /^(fbclid|gclid|gclsrc|dclid|gbraid|wbraid|msclkid|ttclid|twclid|li_fat_id|igshid|igsh|mc_eid|_hsenc|_hsmi|mkt_tok|yclid|rdt_cid|srsltid|epik|_gl|si|sc_cid)$/i;
+  const parts = [];
+  new URLSearchParams(location.search).forEach(function (value, name) {
+    if (value && (hidden.test(name) || value.indexOf("@") >= 0)) value = "*";
+    parts.push(name.slice(0, 40) + (value ? "=" + value.slice(0, 60) : ""));
+  });
+  const tag = parts.join("&").slice(0, 300);
+  if (!tag) return;
+  const key = "tag " + location.pathname + " " + tag;
+  try {
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, "1");
+  } catch (error) {}
+  fetch("/tag" + location.pathname + "~/" + encodeURIComponent(tag), { method: "HEAD", cache: "no-store", credentials: "omit", keepalive: true }).catch(function () {});
+}());
