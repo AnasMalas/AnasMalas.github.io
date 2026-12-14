@@ -20,7 +20,7 @@ module.exports = {
       if (!entry.url || (entry.draft && !process.env.STUDIO_DRAFTS)) return false;
       return entry.url;
     },
-    title: (data) => `${entryOf(data).title || data.page.fileSlug} — Anas Malas`,
+    title: (data) => `${entryOf(data).title || data.page.fileSlug} · Anas Malas`,
     description: (data) => entryOf(data).summary || entryOf(data).title || '',
     // The link preview: the 1200 x 630 file Studio makes from its crop (with ?v= so LinkedIn and X
     // fetch a changed one), else its own photo, the key photo or the tile's.

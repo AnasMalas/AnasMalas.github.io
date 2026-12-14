@@ -1,5 +1,5 @@
 module.exports = {
-  title: "Anas Malas — Hardware Engineer",
+  title: "Anas Malas · Hardware Engineer",
   name: "Anas Malas",
   description: "Practical notes on PCB design, electronics, and making products work in the real world.",
   url: "https://anasmalas.com",

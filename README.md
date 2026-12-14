@@ -1,4 +1,4 @@
-# Anas Malas — Hardware Engineer
+# Anas Malas · Hardware Engineer
 
 This is a small, static Eleventy site for engineering notes, teardown reports, and hardware projects. It ships plain HTML, CSS, a tiny theme switcher, and no analytics.
 
